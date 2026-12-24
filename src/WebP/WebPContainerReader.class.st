@@ -77,23 +77,40 @@ WebPContainerReader >> chunkAt: anIndex [
 WebPContainerReader >> chunksFrom: start to: end [
 	"RFC 9649, section 2.3. A payload of odd size is followed by one byte of padding. Some files lack it at their end, and libwebp reads them, so it is no error here."
 
-	| index |
+	^ self chunksFrom: start to: end until: [ :index :found | false ]
+]
+
+{ #category : 'private - chunks' }
+WebPContainerReader >> chunksFrom: start to: end until: aBlock [
+	"The block takes the index of the next chunk and the chunks before it, and answers whether to stop there."
+
+	| index found |
 	index := start.
-	^ Array streamContents: [ :stream |
-		  [ index <= end ] whileTrue: [
-			  | chunk |
-			  index + 7 > end ifTrue: [
-				  self signalTruncated: 'The header of a chunk is not complete' at: index - 1 ].
-			  chunk := self chunkAt: index.
-			  chunk stop > end ifTrue: [
-				  self
-					  signalTruncated: ('The chunk {1} announces {2} bytes, but {3} are left' format: {
-								   chunk fourCC printString.
-								   chunk size.
-								   (end - chunk start + 1) })
-					  at: index - 1 ].
-			  stream nextPut: chunk.
-			  index := chunk stop + 1 + (chunk size bitAnd: 1) ] ]
+	found := OrderedCollection new.
+	[ index > end or: [ aBlock value: index value: found ] ] whileFalse: [
+			| chunk |
+			index + 7 > end ifTrue: [ self signalTruncated: 'The header of a chunk is not complete' at: index - 1 ].
+			chunk := self chunkAt: index.
+			chunk stop > end ifTrue: [
+					self
+						signalTruncated: ('The chunk {1} announces {2} bytes, but {3} are left' format: {
+									 chunk fourCC printString.
+									 chunk size.
+									 (end - chunk start + 1) })
+						at: index - 1 ].
+			found add: chunk.
+			index := chunk stop + 1 + (chunk size bitAnd: 1) ].
+	^ found asArray
+]
+
+{ #category : 'private - chunks' }
+WebPContainerReader >> chunksOfFile [
+	"A still image needs nothing that comes after it. So a chunk that is not complete there is left out with all that follows it, as dwebp does. An animation needs all its frames."
+
+	^ self
+		  chunksFrom: 13
+		  to: stop
+		  until: [ :index :found | (self isCutAt: index) and: [ found anySatisfy: [ :each | self isImageChunk: each ] ] ]
 ]
 
 { #category : 'private - bytes' }
@@ -126,6 +143,13 @@ WebPContainerReader >> frameWithChunks: aCollection in: aChunk [
 ]
 
 { #category : 'private - chunks' }
+WebPContainerReader >> isCutAt: anIndex [
+	"Whether the chunk goes past the end that the header of the file announces."
+
+	^ anIndex + 7 > stop or: [ (self chunkAt: anIndex) stop > stop ]
+]
+
+{ #category : 'private - chunks' }
 WebPContainerReader >> isImageChunk: aChunk [
 	^ (aChunk isNamed: 'VP8L') or: [ aChunk isNamed: 'VP8 ' ]
 ]
@@ -143,7 +167,7 @@ WebPContainerReader >> read [
 	self readSignature.
 	self readFileSize.
 	image := WebPImage new.
-	chunks := self chunksFrom: 13 to: stop.
+	chunks := self chunksOfFile.
 	chunks ifEmpty: [ self signal: 'The file has no chunk' at: 12 ].
 	image chunks: chunks.
 	(chunks first isNamed: 'VP8X')

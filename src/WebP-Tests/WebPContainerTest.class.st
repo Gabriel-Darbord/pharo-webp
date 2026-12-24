@@ -17,6 +17,23 @@ WebPContainerTest >> animationWithFrames: aCollection [
 ]
 
 { #category : 'helpers' }
+WebPContainerTest >> cutEnds [
+	"What can be left of a chunk: a part of its header, or a part of its data."
+
+	^ {
+		  'EXI' asByteArray.
+		  ('EXIF' asByteArray , #[ 50 0 0 0 1 2 3 4 ]) }
+]
+
+{ #category : 'helpers' }
+WebPContainerTest >> file: aByteArray withEnd: anotherByteArray [
+	"Add bytes that the size in the header of the file counts."
+
+	^ (aByteArray first: 4) , (WebPTestFiles uint32: aByteArray size + anotherByteArray size - 8) , (aByteArray allButFirst: 8)
+	  , anotherByteArray
+]
+
+{ #category : 'helpers' }
 WebPContainerTest >> frameAt: aPoint [
 	^ WebPTestFiles
 		  frameAt: aPoint
@@ -110,6 +127,30 @@ WebPContainerTest >> testChunkLongerThanTheFile [
 	file := WebPTestFiles lossless copy.
 	file at: 18 put: 1.
 	self should: file failAt: 12
+]
+
+{ #category : 'tests - broken files' }
+WebPContainerTest >> testCutChunkAfterAStillImage [
+	"The size in the header of the file is right, but the last chunk is not complete. dwebp shows the image."
+
+	{
+		WebPTestFiles lossless.
+		WebPTestFiles lossy.
+		WebPTestFiles compressedAlpha } do: [ :file |
+			self cutEnds do: [ :end |
+					| image whole |
+					whole := WebPImage fromBytes: file.
+					image := WebPImage fromBytes: (self file: file withEnd: end).
+					self assert: image chunks size equals: whole chunks size.
+					self assert: image exif isNil.
+					self assert: image asForm bits equals: whole asForm bits ] ]
+]
+
+{ #category : 'tests - broken files' }
+WebPContainerTest >> testCutChunkInAnAnimation [
+	"The last chunk can be a frame. The decoder of animations of libwebp refuses these files too."
+
+	self cutEnds do: [ :end | self should: (self file: WebPTestFiles animation withEnd: end) failAt: WebPTestFiles animation size ]
 ]
 
 { #category : 'tests - broken files' }
