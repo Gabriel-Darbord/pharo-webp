@@ -97,6 +97,24 @@ WebPOfficialFilesTest >> testAllFilesAreThere [
 ]
 
 { #category : 'tests' }
+WebPOfficialFilesTest >> testLossyPicturesDecodeAsTheEncoderBelieves [
+	"The encoder predicts from the pixels that the decoder will have. When the two differ at one place, the error spreads from there. The three pictures with more than a million pixels are left out for the time they take."
+
+	| images wrong |
+	images := files collect: [ :each | WebPImage fromBytes: each ].
+	images := images reject: [ :each | each width * each height > 1000000 ].
+	wrong := images keys reject: [ :each |
+		         | encoder file |
+		         encoder := WebPLossyEncoder on: (WebPYuvPicture fromRaster: (WebPRaster fromForm: (images at: each) asForm)).
+		         encoder
+			         quality: 75;
+			         keepReconstruction.
+		         file := WebPTestFiles fileWithChunks: { ('VP8 ' -> encoder contents) }.
+		         (WebPImage fromBytes: file) frames first newDecoder yuvPicture bytes = encoder reconstruction bytes ].
+	self assertEmpty: wrong
+]
+
+{ #category : 'tests' }
 WebPOfficialFilesTest >> testPixels [
 	| checksums wrong |
 	checksums := self listedChecksums , self checksumsOfDwebp.
