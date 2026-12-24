@@ -232,7 +232,7 @@ WebPMacroblockReader >> skipCoefficientsAt: aColumn [
 
 { #category : 'private - coefficients' }
 WebPMacroblockReader >> spreadFirstCoefficients [
-	"RFC 6386, section 14.3: the inverse of the Walsh-Hadamard transform."
+	"RFC 6386, section 14.3: the inverse of the Walsh-Hadamard transform. The results are coefficients, so they are kept in 16 bits too."
 
 	| numbers |
 	numbers := macroblock coefficients.
@@ -254,10 +254,10 @@ WebPMacroblockReader >> spreadFirstCoefficients [
 		c := (numbers at: index + 1) - (numbers at: index + 2).
 		d := (numbers at: index) + 3 - (numbers at: index + 3).
 		index := row * 64 + 1.
-		numbers at: index put: (a + b bitShift: -3).
-		numbers at: index + 16 put: (d + c bitShift: -3).
-		numbers at: index + 32 put: (a - b bitShift: -3).
-		numbers at: index + 48 put: (d - c bitShift: -3) ].
+		numbers at: index put: (WebPTokenDecoder wordFrom: (a + b bitShift: -3)).
+		numbers at: index + 16 put: (WebPTokenDecoder wordFrom: (d + c bitShift: -3)).
+		numbers at: index + 32 put: (WebPTokenDecoder wordFrom: (a - b bitShift: -3)).
+		numbers at: index + 48 put: (WebPTokenDecoder wordFrom: (d - c bitShift: -3)) ].
 	numbers from: 385 to: 400 put: 0
 ]
 

@@ -22,6 +22,13 @@ Class {
 	#tag : 'Lossy'
 }
 
+{ #category : 'converting' }
+WebPTokenDecoder class >> wordFrom: anInteger [
+	"libwebp keeps a coefficient in 16 bits, with its sign. Only a broken file, or one that was made for it, has larger ones."
+
+	^ (anInteger + 32768 bitAnd: 65535) - 32768
+]
+
 { #category : 'private' }
 WebPTokenDecoder >> largeValueAt: node [
 	"The rest of the tree of the tokens, for the numbers from 2 on (RFC 6386, section 13.2)."
@@ -70,18 +77,11 @@ WebPTokenDecoder >> readBlockAt: base type: aTypeOffset context: aContext first:
 		(self bit: (probabilities at: node + 3)) = 0
 			ifTrue: [ node := next + 11 ]
 			ifFalse: [
-				number := self wordFrom: number * (self largeValueAt: node).
+				number := number * (self largeValueAt: node).
 				node := next + 22 ].
 		(self bit: 128) = 1 ifTrue: [ number := 0 - number ].
+		(number > 32767 or: [ number < -32768 ]) ifTrue: [ number := self class wordFrom: number ].
 		coefficients at: base + (zigzag at: index + 1) + 1 put: number.
 		index := index + 1 ].
 	^ 16
-]
-
-{ #category : 'private' }
-WebPTokenDecoder >> wordFrom: anInteger [
-	"libwebp keeps a coefficient in 16 bits. Only a file that was made for it has larger ones."
-
-	anInteger < 32768 ifTrue: [ ^ anInteger ].
-	^ (anInteger + 32768 bitAnd: 65535) - 32768
 ]

@@ -130,6 +130,34 @@ WebPLossyTest >> testGrey [
 			equals: (Array new: 5 withAll: expected) ]
 ]
 
+{ #category : 'tests - bits' }
+WebPLossyTest >> testLargestCoefficient [
+	"The largest number of a token is 2114 (RFC 6386, section 13.2). With a factor of 157 it does not fit in 16 bits: libwebp keeps the lower 16 bits, with their sign."
+
+	| probabilities encoder coefficients |
+	probabilities := WebPLossyTables coefficientProbabilities.
+	encoder := MockWebPBooleanEncoder new.
+	#( 1 2 3 4 7 9 11 ) do: [ :index | encoder bit: 1 probability: (probabilities at: index) ].
+	WebPLossyTables largeValueProbabilities last do: [ :each | encoder bit: 1 probability: each ].
+	encoder
+		bit: 0 probability: 128;
+		bit: 0 probability: (probabilities at: (WebPLossyTables bandOffsets at: 2) + 23).
+	{
+		(4 -> 8456).
+		(157 -> 4218) } do: [ :each |
+			coefficients := Array new: 16 withAll: 0.
+			(WebPTokenDecoder on: encoder bytes from: 1 to: encoder bytes size)
+				probabilities: probabilities coefficients: coefficients;
+				readBlockAt: 0
+				type: 0
+				context: 0
+				first: 0
+				factors: {
+						each key.
+						each key }.
+			self assert: coefficients first equals: each value ]
+]
+
 { #category : 'tests - prediction' }
 WebPLossyTest >> testMacroblockAtTheCorner [
 	"RFC 6386, section 12.2: outside of the image the samples are 127 above and 129 on the left."

@@ -10,13 +10,23 @@ made in December 2026, before the first release.
 | The 131 [official files](https://github.com/webmproject/libwebp-test-data) | the checksums that come with 96 of them, and `dwebp` for the other 35 | the same pixels |
 | 2,000 files of `cwebp`, from photos, drawings and random pixels, with random options | `dwebp` | the same pixels and alpha |
 | 240 animations of `gif2webp` and `img2webp`, 1,259 frames | `anim_dump` | the same pictures |
-| 20,000 files with bytes changed, cut or added | no other program | 4,950 images, 15,050 times a `WebPError`, no other error |
+| 20,000 files with bytes changed, cut or added | no other program | 4,985 images, 15,015 times a `WebPError`, no other error |
+| 14,000 other files broken in this way | the C code of `libwebp` | 4,023 times the same pixels, 9,684 times refused by both, 293 times another result |
 
 `anim_dump` makes a pixel black when its alpha is 0. So the pictures of
 animations were compared without the colours of such pixels.
 
-For the broken files, the longest time was 162 nanoseconds for each byte of the
+For the broken files, the longest time was 164 nanoseconds for each byte of the
 file or pixel of the image.
+
+These are the 293 broken files with another result:
+
+- 289 are refused only by this library. Their image data goes on after the end of
+  its chunk.
+- 1 is refused only by `libwebp`. It has reserved bits that are not 0.
+- 3 have other pixels. They have a partition that starts with the byte 255.
+
+[How it follows the standards](standards.md) explains these cases.
 
 ## Writing
 

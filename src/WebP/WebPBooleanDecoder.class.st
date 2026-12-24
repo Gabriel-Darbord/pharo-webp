@@ -103,7 +103,7 @@ WebPBooleanDecoder >> literal: aCount [
 WebPBooleanDecoder >> load [
 	"Near the end, the bytes are loaded one by one, so that pastEnd is right.
 
-	What is left of my value has at most eight bits here, as it is smaller than my range. Data that no encoder writes can break this rule, for example when it starts with 255. So the bits above are cut off, as in libwebp, whose number has 64 bits. Otherwise my value would grow with each byte."
+	What is left of my value has at most eight bits here, as it is smaller than my range. Data that no encoder writes can break this rule: data that starts with 255. So the bits above are cut off, otherwise my value would grow with each byte. libwebp cuts them off too, but it loads 24 or 56 bits at once, and its pixels for such data depend on that."
 
 	value := value bitAnd: 255.
 	position + 3 <= limit ifTrue: [
