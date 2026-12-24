@@ -42,9 +42,9 @@ WebPRowConverter class >> width: aWidth height: aHeight planes: anArray [
 WebPRowConverter >> convert: lumaStart near: nearStart far: farStart [
 	"libwebp, upsampling.c: UPSAMPLE_FUNC, for one line. The near line of chroma is the one that belongs to the line of pixels, and the far one is on its other side.
 
-	Between two columns of chroma there are two pixels. Both need the sum of the four samples around them, and each adds twice the two samples that are at the same distance of it."
+	Between two columns of chroma there are two pixels. Both need the sum of the four samples around them, and each adds twice the two samples that are at the same distance of it. What pixelOf:luma: does is written out here, because this is done for every pixel."
 
-	| ys us vs nearLeft farLeft nearRight farRight sum near far chroma index |
+	| ys us vs nearLeft farLeft nearRight farRight sum near far chroma index u v light |
 	ys := luma samples.
 	us := chromaU samples.
 	vs := chromaV samples.
@@ -61,9 +61,19 @@ WebPRowConverter >> convert: lumaStart near: nearStart far: farStart [
 		farRight := (us at: far) + ((vs at: far) bitShift: 16).
 		sum := nearLeft + nearRight + farLeft + farRight + 16r80008.
 		chroma := (sum + ((nearRight + farLeft) * 2) bitShift: -3) + nearLeft bitShift: -1.
-		row at: index put: (self pixelOf: chroma luma: (ys at: lumaStart + index - 1)).
+		u := (chroma bitAnd: 255) + 1.
+		v := (chroma bitShift: -16) + 1.
+		light := lumas at: (ys at: lumaStart + index - 1) + 1.
+		row at: index put: (reds at: (light + (redsOfV at: v) bitShift: -6))
+			+ (greens at: (light + (greensOfU at: u) + (greensOfV at: v) bitShift: -6))
+			+ (blues at: (light + (bluesOfU at: u) bitShift: -6)).
 		chroma := (sum + ((nearLeft + farRight) * 2) bitShift: -3) + nearRight bitShift: -1.
-		row at: index + 1 put: (self pixelOf: chroma luma: (ys at: lumaStart + index)).
+		u := (chroma bitAnd: 255) + 1.
+		v := (chroma bitShift: -16) + 1.
+		light := lumas at: (ys at: lumaStart + index) + 1.
+		row at: index + 1 put: (reds at: (light + (redsOfV at: v) bitShift: -6))
+			+ (greens at: (light + (greensOfU at: u) + (greensOfV at: v) bitShift: -6))
+			+ (blues at: (light + (bluesOfU at: u) bitShift: -6)).
 		index := index + 2.
 		nearLeft := nearRight.
 		farLeft := farRight ].

@@ -44,7 +44,7 @@ WebPColorCacheWriter >> isOff [
 
 { #category : 'searching' }
 WebPColorCacheWriter >> lookFor: pixels size: aCount [
-	"Every pixel goes through the cache, also the copied ones."
+	"Every pixel goes through the cache, also the copied ones. The pixel is taken as a signed number, so that its product stays a SmallInteger."
 
 	| colors |
 	places := Bitmap new: aCount.
@@ -53,7 +53,7 @@ WebPColorCacheWriter >> lookFor: pixels size: aCount [
 	1 to: aCount do: [ :index |
 		| pixel place |
 		pixel := pixels at: index.
-		place := ((pixel * 16r1E35A7BD bitAnd: 16rFFFFFFFF) bitShift: shift) + 1.
+		place := (((pixel bitXor: 16r80000000) - 16r80000000 * 16r1E35A7BD bitAnd: 16rFFFFFFFF) bitShift: shift) + 1.
 		(colors at: place) = pixel
 			ifTrue: [ places at: index put: place ]
 			ifFalse: [ colors at: place put: pixel ] ]

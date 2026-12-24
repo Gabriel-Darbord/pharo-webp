@@ -11,7 +11,7 @@ Class {
 
 { #category : 'private' }
 WebPNormalLoopFilter >> filterInnerEdgeOf: samples from: start across: across along: along count: count [
-	"RFC 6386, section 15.3: subblock_filter. When the samples vary much near the edge, two of them change, otherwise four. The samples p3 to p0 are before the edge, and q0 to q3 after it."
+	"RFC 6386, section 15.3: subblock_filter. When the samples vary much near the edge, two of them change, otherwise four. The samples p3 to p0 are before the edge, and q0 to q3 after it. When p0 is q0 and p1 is q1, the formulas change nothing."
 
 	| index doubled p0 p1 p2 p3 q0 q1 q2 q3 difference outer change first second third |
 	doubled := limit * 2 + 1.
@@ -25,7 +25,7 @@ WebPNormalLoopFilter >> filterInnerEdgeOf: samples from: start across: across al
 		difference < 0 ifTrue: [ difference := 0 - difference ].
 		outer := p1 - q1.
 		outer < 0 ifTrue: [ outer := 0 - outer ].
-		difference * 4 + outer <= doubled ifTrue: [
+		(difference + outer > 0 and: [ difference * 4 + outer <= doubled ]) ifTrue: [
 			p2 := samples at: index - (across * 3).
 			p3 := samples at: index - (across * 4).
 			q2 := samples at: index + (across * 2).
@@ -65,7 +65,7 @@ WebPNormalLoopFilter >> filterInnerEdgeOf: samples from: start across: across al
 
 { #category : 'private' }
 WebPNormalLoopFilter >> filterMacroblockEdgeOf: samples from: start across: across along: along count: count [
-	"RFC 6386, section 15.3: MBfilter. When the samples vary much near the edge, two of them change, otherwise six. The samples p3 to p0 are before the edge, and q0 to q3 after it."
+	"RFC 6386, section 15.3: MBfilter. When the samples vary much near the edge, two of them change, otherwise six. The samples p3 to p0 are before the edge, and q0 to q3 after it. When p0 is q0 and p1 is q1, the formulas change nothing."
 
 	| index doubled p0 p1 p2 p3 q0 q1 q2 q3 difference outer change first second third |
 	doubled := (limit + 4) * 2 + 1.
@@ -79,7 +79,7 @@ WebPNormalLoopFilter >> filterMacroblockEdgeOf: samples from: start across: acro
 		difference < 0 ifTrue: [ difference := 0 - difference ].
 		outer := p1 - q1.
 		outer < 0 ifTrue: [ outer := 0 - outer ].
-		difference * 4 + outer <= doubled ifTrue: [
+		(difference + outer > 0 and: [ difference * 4 + outer <= doubled ]) ifTrue: [
 			p2 := samples at: index - (across * 3).
 			p3 := samples at: index - (across * 4).
 			q2 := samples at: index + (across * 2).

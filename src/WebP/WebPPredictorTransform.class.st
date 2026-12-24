@@ -203,35 +203,45 @@ WebPPredictorTransform >> addLeftFrom: start to: stop [
 
 { #category : 'predictions' }
 WebPPredictorTransform >> addSelectFrom: start to: stop [
-	"Prediction 11: Select(L, T, TL). It is the left or the top pixel, the one that is nearer to L + T - TL. The balance is the distance of the top pixel less the distance of the left one."
+	"Prediction 11: Select(L, T, TL). It is the left or the top pixel, the one that is nearer to L + T - TL. The balance is the distance of the top pixel less the distance of the left one.
+
+	The sign of a difference is 0 or -1, and (difference bitXor: sign) - sign is its absolute value. A branch would be slower, because the processor cannot guess it. The alpha is mostly the same everywhere, so it is looked at apart."
 
 	| left |
 	left := row at: start - 1.
 	start to: stop do: [ :index |
-		| pixel prediction corner top component difference balance |
+		| pixel prediction corner top component difference sign balance |
 		corner := above at: index - 1.
 		top := above at: index.
-		balance := 0.
-		component := (corner bitAnd: 255).
+		component := corner bitAnd: 255.
 		difference := (left bitAnd: 255) - component.
-		balance := difference < 0 ifTrue: [ balance - difference ] ifFalse: [ balance + difference ].
+		sign := difference bitShift: -8.
+		balance := (difference bitXor: sign) - sign.
 		difference := (top bitAnd: 255) - component.
-		balance := difference < 0 ifTrue: [ balance + difference ] ifFalse: [ balance - difference ].
-		component := ((corner bitShift: -8) bitAnd: 255).
+		sign := difference bitShift: -8.
+		balance := balance - (difference bitXor: sign) + sign.
+		component := (corner bitShift: -8) bitAnd: 255.
 		difference := ((left bitShift: -8) bitAnd: 255) - component.
-		balance := difference < 0 ifTrue: [ balance - difference ] ifFalse: [ balance + difference ].
+		sign := difference bitShift: -8.
+		balance := balance + (difference bitXor: sign) - sign.
 		difference := ((top bitShift: -8) bitAnd: 255) - component.
-		balance := difference < 0 ifTrue: [ balance + difference ] ifFalse: [ balance - difference ].
-		component := ((corner bitShift: -16) bitAnd: 255).
+		sign := difference bitShift: -8.
+		balance := balance - (difference bitXor: sign) + sign.
+		component := (corner bitShift: -16) bitAnd: 255.
 		difference := ((left bitShift: -16) bitAnd: 255) - component.
-		balance := difference < 0 ifTrue: [ balance - difference ] ifFalse: [ balance + difference ].
+		sign := difference bitShift: -8.
+		balance := balance + (difference bitXor: sign) - sign.
 		difference := ((top bitShift: -16) bitAnd: 255) - component.
-		balance := difference < 0 ifTrue: [ balance + difference ] ifFalse: [ balance - difference ].
-		component := (corner bitShift: -24).
-		difference := (left bitShift: -24) - component.
-		balance := difference < 0 ifTrue: [ balance - difference ] ifFalse: [ balance + difference ].
-		difference := (top bitShift: -24) - component.
-		balance := difference < 0 ifTrue: [ balance + difference ] ifFalse: [ balance - difference ].
+		sign := difference bitShift: -8.
+		balance := balance - (difference bitXor: sign) + sign.
+		((left bitAnd: top) bitAnd: corner) >= 16rFF000000 ifFalse: [
+			component := corner bitShift: -24.
+			difference := (left bitShift: -24) - component.
+			sign := difference bitShift: -8.
+			balance := balance + (difference bitXor: sign) - sign.
+			difference := (top bitShift: -24) - component.
+			sign := difference bitShift: -8.
+			balance := balance - (difference bitXor: sign) + sign ].
 		prediction := balance > 0 ifTrue: [ left ] ifFalse: [ top ].
 		pixel := row at: index.
 		left := ((pixel bitAnd: 16rFF00FF00) + (prediction bitAnd: 16rFF00FF00) bitAnd: 16rFF00FF00)

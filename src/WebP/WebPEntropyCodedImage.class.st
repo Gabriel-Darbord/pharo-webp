@@ -96,15 +96,14 @@ WebPEntropyCodedImage >> allPixels [
 
 { #category : 'private - pixels' }
 WebPEntropyCodedImage >> cachePixelsTo: stop [
-	"RFC 9649, section 3.5.2.3. The pixels enter the colour cache late, all those since the last use at once. The multiplication is done in two parts, so that no number is larger than a SmallInteger."
+	"RFC 9649, section 3.5.2.3. The pixels enter the colour cache late, all those since the last use at once. The pixel is taken as a signed number, so that its product stays a SmallInteger."
 
 	cache ifNotNil: [
 		| pixel |
 		cachedTo to: stop - 1 do: [ :index |
 			pixel := pixels at: index.
 			cache
-				at: ((((pixel bitAnd: 16rFFFF) * 16r1E35A7BD
-					  + (((pixel bitShift: -16) * 16r1E35A7BD bitAnd: 16rFFFF) bitShift: 16) bitAnd: 16rFFFFFFFF)
+				at: ((((pixel bitXor: 16r80000000) - 16r80000000 * 16r1E35A7BD bitAnd: 16rFFFFFFFF)
 					 bitShift: cacheShift) + 1)
 				put: pixel ].
 		cachedTo := stop ]
@@ -157,13 +156,14 @@ WebPEntropyCodedImage >> decodeTo: stop [
 
 	This is where the time of a lossless image goes. So the state of the reader is in temporaries, each look in a table is written out, and nothing is sent for a literal. The groups of codes change only at the border of a block, so runStop says how far the current one is good. See the comment of WebPPrefixCode for the entries of the tables."
 
-	| bytes position lastWord value bitCount index runStop group green greenMask red redMask blue blueMask alpha alphaMask colors oneAlpha entry length pixel |
+	| bytes position lastWord value bitCount index runStop group green greenMask red redMask blue blueMask alpha alphaMask colors oneAlpha entry length pixel cached |
 	bytes := reader bytes.
 	lastWord := reader limit - 3.
 	position := reader position.
 	value := reader loadedBits.
 	bitCount := reader bitCount.
 	index := next.
+	cached := cachedTo.
 	runStop := 0.
 	[ index < stop ] whileTrue: [
 		index >= runStop ifTrue: [
@@ -273,11 +273,19 @@ WebPEntropyCodedImage >> decodeTo: stop [
 							bitCount := reader bitCount.
 							position := reader position ]
 						ifFalse: [
-							self cachePixelsTo: index.
+							[ cached < index ] whileTrue: [
+								pixel := pixels at: cached.
+								cache
+									at: ((((pixel bitXor: 16r80000000) - 16r80000000 * 16r1E35A7BD bitAnd: 16rFFFFFFFF)
+										 bitShift: cacheShift) + 1)
+									put: pixel.
+								cached := cached + 1 ].
 							pixels at: index put: (cache at: entry - 279).
-							next := index + 1 ].
+							next := index + 1.
+							cached := next ].
 					index := next ] ] ].
 	next := index.
+	cachedTo := cached.
 	reader loadedBits: value bitCount: bitCount position: position
 ]
 
