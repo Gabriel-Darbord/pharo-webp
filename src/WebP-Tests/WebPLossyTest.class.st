@@ -253,3 +253,14 @@ WebPLossyTest >> testSubblocksOfOneColour [
 		plane perform: selector with: (plane startOfLine: 0).
 		self assert: (self samplesOf: plane) equals: (Array new: 16 withAll: 77) ]
 ]
+
+{ #category : 'tests - bits' }
+WebPLossyTest >> testValueStaysSmall [
+	"No encoder writes data that starts with 255. The value must not grow with each byte that is read."
+
+	| reader |
+	reader := WebPBooleanDecoder on: (ByteArray new: 1000 withAll: 255) from: 1 to: 1000.
+	7000 timesRepeat: [
+		reader flag.
+		self assert: (reader instVarNamed: 'value') < (1 bitShift: 40) ]
+]
