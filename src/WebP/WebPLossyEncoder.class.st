@@ -16,10 +16,10 @@ Class {
 		'map',
 		'store',
 		'planes',
-		'quality',
 		'counter',
 		'reconstruction',
-		'activity'
+		'activity',
+		'quantizerIndex'
 	],
 	#category : 'WebP-LossyWriting',
 	#package : 'WebP',
@@ -154,21 +154,27 @@ WebPLossyEncoder >> newFilter [
 
 { #category : 'accessing' }
 WebPLossyEncoder >> quality: aNumber [
-	"From 0 to 100. I can be asked for the contents again with another quality."
-
-	quality := aNumber
-]
-
-{ #category : 'private' }
-WebPLossyEncoder >> quantizerIndex [
-	"From 0, the finest, to 127. The straight parts are those of libwebp, where a quality of 75 stands for a half. The exponent is a little smaller than the third of libwebp, so that the same number gives about the same likeness to the picture."
+	"From 0 to 100. The straight parts are those of libwebp, where a quality of 75 stands for a half. The exponent is a little smaller than the third of libwebp, so that the same number gives about the same likeness to the picture."
 
 	| part |
-	part := quality / 100.0.
+	part := aNumber / 100.0.
 	part := part < 0.75
 		        ifTrue: [ part * 2 / 3 ]
 		        ifFalse: [ 2 * part - 1 ].
-	^ ((1 - (part raisedTo: 0.31)) * 127) rounded
+	self quantizerIndex: ((1 - (part raisedTo: 0.31)) * 127) rounded
+]
+
+{ #category : 'accessing' }
+WebPLossyEncoder >> quantizerIndex [
+
+	^ quantizerIndex
+]
+
+{ #category : 'accessing' }
+WebPLossyEncoder >> quantizerIndex: anInteger [
+	"From 0, which loses the least, to 127. I can be asked for the contents again with another one."
+
+	quantizerIndex := anInteger
 ]
 
 { #category : 'accessing' }
@@ -193,7 +199,7 @@ WebPLossyEncoder >> segmentIndexes [
 WebPLossyEncoder >> setPicture: aYuvPicture [
 
 	picture := aYuvPicture.
-	quality := 75
+	self quality: 75
 ]
 
 { #category : 'private' }
