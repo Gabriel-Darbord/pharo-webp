@@ -79,7 +79,7 @@ WebPTokenPricer >> price [
 	^ price
 ]
 
-{ #category : 'accessing' }
+{ #category : 'initialization' }
 WebPTokenPricer >> reset [
 
 	price := 0.

@@ -119,7 +119,7 @@ WebPLossyEncoder >> indexFor: aFactor [
 	^ place = 0 ifTrue: [ 127 ] ifFalse: [ place - 1 ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'initialization' }
 WebPLossyEncoder >> keepReconstruction [
 
 	reconstruction := WebPYuvPicture width: picture width height: picture height

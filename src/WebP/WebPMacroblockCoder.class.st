@@ -160,7 +160,7 @@ WebPMacroblockCoder >> chooseLuma [
 
 	| cost |
 	cost := self chooseWholeLuma.
-	((budget allowsSubblockModes and: [ self hasLumaLevels ]) and: [ self chooseSubblocksBelow: cost ])
+	(budget allowsSubblockModes and: [ self hasLumaLevels and: [ self chooseSubblocksBelow: cost ] ])
 		ifTrue: [ self exchangeTrial ]
 		ifFalse: [ self rebuildWholeLuma ]
 ]

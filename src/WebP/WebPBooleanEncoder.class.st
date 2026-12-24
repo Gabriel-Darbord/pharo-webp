@@ -37,20 +37,19 @@ WebPBooleanEncoder >> addCarry [
 WebPBooleanEncoder >> bit: aBit probability: probability [
 	"RFC 6386, section 7.3: the range is cut in two, and the bit says which part is kept."
 
-	| split |
+	| split shift |
 	split := range * probability bitShift: -8.
 	aBit = 0
 		ifTrue: [ range := split ]
 		ifFalse: [
-				value := value + split + 1.
-				range := range - split - 1 ].
-	range < 127 ifTrue: [
-			| shift |
-			shift := WebPBooleanDecoder shifts at: range + 1.
-			range := (range + 1 bitShift: shift) - 1.
-			value := value bitShift: shift.
-			bitCount := bitCount + shift.
-			bitCount >= 32 ifTrue: [ self flushWord ] ]
+			value := value + split + 1.
+			range := range - split - 1 ].
+	range >= 127 ifTrue: [ ^ self ].
+	shift := WebPBooleanDecoder shifts at: range + 1.
+	range := (range + 1 bitShift: shift) - 1.
+	value := value bitShift: shift.
+	bitCount := bitCount + shift.
+	bitCount >= 32 ifTrue: [ self flushWord ]
 ]
 
 { #category : 'writing' }
