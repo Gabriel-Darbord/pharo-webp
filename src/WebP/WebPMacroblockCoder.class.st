@@ -156,11 +156,11 @@ WebPMacroblockCoder >> chooseChroma [
 
 { #category : 'private' }
 WebPMacroblockCoder >> chooseLuma [
-	"Both ways start from the same neighbours. The second one rebuilds the luma as it goes, but the first one does not."
+	"Both ways start from the same neighbours. The second one rebuilds the luma as it goes, but the first one does not. The search among the modes of the sixteen blocks takes most of the time, and it wins next to nothing when the whole prediction leaves nothing to correct inside the blocks."
 
 	| cost |
 	cost := self chooseWholeLuma.
-	(budget allowsSubblockModes and: [ self chooseSubblocksBelow: cost ])
+	((budget allowsSubblockModes and: [ self hasLumaLevels ]) and: [ self chooseSubblocksBelow: cost ])
 		ifTrue: [ self exchangeTrial ]
 		ifFalse: [ self rebuildWholeLuma ]
 ]
@@ -375,6 +375,14 @@ WebPMacroblockCoder >> gatherFirstCoefficients [
 		coefficients at: index + 1 put: (d + c bitShift: -1).
 		coefficients at: index + 2 put: (a - b bitShift: -1).
 		coefficients at: index + 3 put: (d - c bitShift: -1) ]
+]
+
+{ #category : 'private' }
+WebPMacroblockCoder >> hasLumaLevels [
+	"Whether one of the sixteen blocks has a level beside its first one, which is in the block of the averages."
+
+	1 to: 16 do: [ :index | (ends at: index) > 1 ifTrue: [ ^ true ] ].
+	^ false
 ]
 
 { #category : 'testing' }
