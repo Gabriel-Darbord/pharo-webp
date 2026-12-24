@@ -10,6 +10,25 @@ Class {
 }
 
 { #category : 'helpers' }
+WebPWriterTest >> colorAt: aPoint in: aForm [
+	"The colour that Pharo draws, as a word of 32 bits. With 16 bits a component has 5 bits, which are the highest ones of the 8 bits."
+
+	| pixel |
+	pixel := aForm pixelValueAt: aPoint.
+	aForm depth = 32 ifTrue: [ ^ pixel ].
+	aForm depth = 16 ifFalse: [ ^ (aForm colorAt: aPoint) pixelValueForDepth: 32 ].
+	^ 16rFF000000 + ((pixel bitAnd: 16r7C00) bitShift: 9) + ((pixel bitAnd: 16r3E0) bitShift: 6)
+	  + ((pixel bitAnd: 16r1F) bitShift: 3)
+]
+
+{ #category : 'helpers' }
+WebPWriterTest >> colorsOf: aForm [
+
+	^ Array streamContents: [ :stream |
+		  0 to: aForm height - 1 do: [ :y | 0 to: aForm width - 1 do: [ :x | stream nextPut: (self colorAt: x @ y in: aForm) ] ] ]
+]
+
+{ #category : 'helpers' }
 WebPWriterTest >> drawings [
 	"A square that moves over a grey ground, and a last picture with a hole."
 
@@ -31,6 +50,17 @@ WebPWriterTest >> formOf: anExtent color: aColor [
 ]
 
 { #category : 'helpers' }
+WebPWriterTest >> pictureOfDepth: aDepth [
+	"Each row has several pixel values and does not end with a word. The last rows are alike, so that Pharo can compress the bits."
+
+	| form largest |
+	form := Form extent: 45 @ 40 depth: aDepth.
+	largest := (1 bitShift: aDepth abs) - 1.
+	0 to: 9 do: [ :y | 0 to: 44 do: [ :x | form pixelValueAt: x @ y put: (((x * 7) + (y * 5) + 1) * 16r1234567 bitAnd: largest) ] ].
+	^ form
+]
+
+{ #category : 'helpers' }
 WebPWriterTest >> picturesOf: aByteArray [
 	"The pictures of an animation, each with its time."
 
@@ -38,6 +68,19 @@ WebPWriterTest >> picturesOf: aByteArray [
 	pictures := OrderedCollection new.
 	(WebPImage fromBytes: aByteArray) player do: [ :form :milliseconds | pictures add: form -> milliseconds ].
 	^ pictures
+]
+
+{ #category : 'helpers' }
+WebPWriterTest >> should: aForm comeBackAs: colors [
+
+	| back wrong |
+	back := (WebPImage fromBytes: (WebPWriter new
+			          keepsTransparentColors: true;
+			          form: aForm;
+			          contents)) asForm.
+	self assert: back extent equals: aForm extent.
+	wrong := (1 to: colors size) reject: [ :index | (back bits at: index) = (colors at: index) ].
+	self assertEmpty: wrong
 ]
 
 { #category : 'tests - animation' }
@@ -95,6 +138,19 @@ WebPWriterTest >> testBlendingIsUsedWhenItIsSmaller [
 	self assert: (self picturesOf: writer contents) last key bits equals: second bits
 ]
 
+{ #category : 'tests - pictures' }
+WebPWriterTest >> testEveryDepth [
+	"A negative depth says that the first pixel is in the lowest bits of a word."
+
+	#( 1 2 4 8 16 32 ) do: [ :depth |
+			{
+				depth.
+				depth negated } do: [ :each |
+					| form |
+					form := self pictureOfDepth: each.
+					self should: form comeBackAs: (self colorsOf: form) ] ]
+]
+
 { #category : 'tests - still' }
 WebPWriterTest >> testFile [
 	| file form |
@@ -117,6 +173,27 @@ WebPWriterTest >> testFormCanBeChangedAfterwards [
 	self
 		assert: ((self picturesOf: writer contents) collect: [ :each | each key colorAt: 2 @ 2 ] as: Array)
 		equals: { Color red. Color blue }
+]
+
+{ #category : 'tests - pictures' }
+WebPWriterTest >> testHibernatedForm [
+	"Pharo compresses the bits of all its forms when it saves the image."
+
+	| forms |
+	forms := #( 1 8 -8 16 32 ) collect: [ :depth | self pictureOfDepth: depth ].
+	forms := forms copyWith: ((ColorForm extent: 45 @ 40 depth: 8)
+			          colors: {
+					          Color red.
+					          Color green.
+					          Color blue };
+			          fill: (5 @ 5 extent: 9 @ 9) fillColor: Color blue;
+			          yourself).
+	forms do: [ :form |
+			| colors |
+			colors := self colorsOf: form.
+			form hibernate.
+			self assert: form bits class equals: ByteArray.
+			self should: form comeBackAs: colors ]
 ]
 
 { #category : 'tests - still' }
