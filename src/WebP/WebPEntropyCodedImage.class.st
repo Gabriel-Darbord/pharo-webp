@@ -158,7 +158,7 @@ WebPEntropyCodedImage >> copyWithLengthCode: aCode distanceCode: aPrefixCode [
 WebPEntropyCodedImage >> decodeTo: stop [
 	"Decode pixels until the index stop is reached, or passed by a copy.
 
-	This is where the time of a lossless image goes. So the state of the reader is in temporaries, each look in a table is written out, and nothing is sent for a literal. The groups of codes change only at the border of a block, so runStop says how far the current one is good. See the comment of WebPPrefixCode for the entries of the tables."
+	This is where the time of a lossless image goes. So the state of the reader is in temporaries, each look in a table is written out, and nothing is sent for a literal. The groups of codes change only at the border of a block, so runStop says how far the current one is good. A pixel that comes from the cache goes into the cache too, but it is at its place already. Only the 0 of a place that was never written is not. See the comment of WebPPrefixCode for the entries of the tables."
 
 	| bytes position lastWord value bitCount index runStop group green greenMask red redMask blue blueMask alpha alphaMask colors oneAlpha entry length pixel cached |
 	bytes := reader bytes.
@@ -284,9 +284,10 @@ WebPEntropyCodedImage >> decodeTo: stop [
 										 bitShift: cacheShift) + 1)
 									put: pixel.
 								cached := cached + 1 ].
-							pixels at: index put: (cache at: entry - 279).
+							pixel := cache at: entry - 279.
+							pixels at: index put: pixel.
 							next := index + 1.
-							cached := next ].
+							pixel = 0 ifFalse: [ cached := next ] ].
 					index := next ] ] ].
 	next := index.
 	cachedTo := cached.

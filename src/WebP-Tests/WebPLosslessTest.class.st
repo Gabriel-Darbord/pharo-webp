@@ -138,6 +138,16 @@ WebPLosslessTest >> testCutData [
 ]
 
 { #category : 'tests - pixels' }
+WebPLosslessTest >> testEmptyPlaceOfTheColourCache [
+	"RFC 9649, section 5.2.3: every pixel goes into the colour cache, also one that comes from it. A cache of 2 places: the first pixel goes into the place 0. The second one is what is in the place 1, where nothing was written. It is 0, and goes into the place 0. The third one is what is in the place 0. dwebp gives these pixels."
+
+	| data image |
+	data := #[ 47 2 0 0 16 6 129 64 146 191 59 192 23 160 1 253 47 128 3 ].
+	image := WebPImage fromBytes: (WebPTestFiles fileWithChunks: { ('VP8L' -> data) }).
+	self assert: image asForm bits asArray equals: #( 16rFF000001 0 0 )
+]
+
+{ #category : 'tests - pixels' }
 WebPLosslessTest >> testEveryPixel [
 	| form |
 	form := (WebPImage fromBytes: WebPTestFiles lossless) asForm.
