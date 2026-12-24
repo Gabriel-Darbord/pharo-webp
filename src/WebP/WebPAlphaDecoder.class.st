@@ -3,8 +3,12 @@ I decode the transparency of a lossy image, which has a chunk of its own (RFC 96
 
 The values are raw, or compressed as the green of a lossless image. When the encoder reduced the number of the values, the file says so, but nothing has to be undone: the values that are there are the ones to use.
 
+	| frame store |
 	frame := (WebPImage fromFileNamed: 'sticker.webp') frames first.
-	(WebPAlphaDecoder on: frame alphaChunk) decodeInto: aPixelStore
+	store := WebPPixelStore width: frame width height: frame height startingWith: 0.
+	(WebPLossyDecoder on: frame imageChunk) decodeInto: store.
+	(WebPAlphaDecoder on: frame alphaChunk) decodeInto: store.
+	store bits
 "
 Class {
 	#name : 'WebPAlphaDecoder',

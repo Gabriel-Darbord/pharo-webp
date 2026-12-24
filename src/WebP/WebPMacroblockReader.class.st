@@ -2,6 +2,13 @@
 I read the macroblocks of a lossy image in their order (RFC 6386, sections 10, 11, 13 and 19.3).
 
 What I read depends on the neighbours above and on the left. For them I keep the modes of the subblocks, and for each block whether it had coefficients: four flags for the luma, two for each chroma, and one for the block of the first coefficients.
+
+	| header |
+	header := WebPLossyHeader on: (WebPImage fromFileNamed: 'photo.webp') frames first imageChunk.
+	header readFrameHeader.
+	(WebPMacroblockReader on: header)
+		startRow;
+		readColumn: 0 row: 0
 "
 Class {
 	#name : 'WebPMacroblockReader',

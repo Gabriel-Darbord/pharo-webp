@@ -1,5 +1,13 @@
 "
 I am the simple loop filter (RFC 6386, section 15.2). I only change the luma, and two samples at each place of an edge.
+
+	| samples |
+	samples := #[ 100 100 100 100 104 104 104 104 ] copy.
+	WebPSimpleLoopFilter new
+		setPlanes: #( nil ) sharpness: 0;
+		setLevel: 20;
+		filterInnerEdgeOf: samples from: 5 across: 1 along: 8 count: 1.
+	samples
 "
 Class {
 	#name : 'WebPSimpleLoopFilter',

@@ -1,5 +1,7 @@
 "
 I replace the colours of a raster that has at most 256 of them by their place in a list. When there are few colours, one pixel holds the places of two, four or eight (RFC 9649, section 3.5.4).
+
+	((WebPPaletteWriter on: WebPBitWriter new) apply: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) width
 "
 Class {
 	#name : 'WebPPaletteWriter',

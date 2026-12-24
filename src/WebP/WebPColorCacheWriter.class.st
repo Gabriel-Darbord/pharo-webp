@@ -1,7 +1,9 @@
 "
 I tell which pixels of a raster can be written as a place in the colour cache (RFC 9649, section 3.6.2.3). The cache holds colours that were used before. A colour has one place, which is found with a multiplication.
 
-	WebPColorCacheWriter bits: 4
+	(WebPColorCacheWriter bits: 4)
+		lookFor: (Bitmap with: 16rFF102030 with: 16rFF102030) size: 2;
+		places
 "
 Class {
 	#name : 'WebPColorCacheWriter',
@@ -53,7 +55,7 @@ WebPColorCacheWriter >> lookFor: pixels size: aCount [
 	1 to: aCount do: [ :index |
 		| pixel place |
 		pixel := pixels at: index.
-		place := (((pixel bitXor: 16r80000000) - 16r80000000 * 16r1E35A7BD bitAnd: 16rFFFFFFFF) bitShift: shift) + 1.
+		place := ((((pixel bitXor: 16r80000000) - 16r80000000) * 16r1E35A7BD bitAnd: 16rFFFFFFFF) bitShift: shift) + 1.
 		(colors at: place) = pixel
 			ifTrue: [ places at: index put: place ]
 			ifFalse: [ colors at: place put: pixel ] ]

@@ -2,6 +2,14 @@
 I tell what changes from one picture of an animation to the next, which is all that has to be written.
 
 There are two ways to write it. The rectangle around the changes can replace what is there. Or it can be blended, and then its pixels that did not change are transparent. The second way only works when all the changed pixels are opaque.
+
+	| before after |
+	before := Form extent: 8 @ 8 depth: 32.
+	after := before deepCopy.
+	after colorAt: 3 @ 5 put: Color red.
+	(WebPFrameDifference
+		from: (WebPRaster fromForm: before)
+		to: (WebPRaster fromForm: after)) rectangle
 "
 Class {
 	#name : 'WebPFrameDifference',

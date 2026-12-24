@@ -3,7 +3,7 @@ I look for the parts of a raster that are repeated, so that they can be copied (
 
 I remember the last place of each pair of pixels, and for each place the one before with the same pair. I follow these links for a few steps, and keep the copy that saves the most bits.
 
-	(WebPCopyFinder on: aRaster) copies
+	(WebPCopyFinder on: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) copies size
 "
 Class {
 	#name : 'WebPCopyFinder',

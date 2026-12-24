@@ -2,6 +2,10 @@
 I am the five prefix codes that a block of pixels uses (RFC 9649, section 3.7.1). The green one also holds the lengths of the back references and the places in the colour cache.
 
 I am made by WebPEntropyCodedImage.
+
+	| code |
+	code := WebPPrefixCode withSymbol: 7 shift: 0.
+	(WebPPrefixCodeGroup withCodes: { code. code. code. code. code }) green
 "
 Class {
 	#name : 'WebPPrefixCodeGroup',
@@ -73,7 +77,7 @@ WebPPrefixCodeGroup >> red [
 
 { #category : 'initialization' }
 WebPPrefixCodeGroup >> setCodes: anArray [
-	green := anArray at: 1.
+	green := anArray first.
 	red := anArray at: 2.
 	blue := anArray at: 3.
 	alpha := anArray at: 4.

@@ -19,11 +19,32 @@ Class {
 	#tag : 'Container'
 }
 
+{ #category : 'accessing' }
+WebPChunk class >> contentNames [
+	^ {
+		  ('VP8 ' -> 'Lossy image').
+		  ('VP8L' -> 'Lossless image').
+		  ('VP8X' -> 'Features and canvas').
+		  ('ALPH' -> 'Transparency').
+		  ('ANIM' -> 'Animation').
+		  ('ANMF' -> 'Frame').
+		  ('ICCP' -> 'Colour profile').
+		  ('EXIF' -> 'EXIF metadata').
+		  ('XMP ' -> 'XMP metadata') } asDictionary
+]
+
 { #category : 'instance creation' }
 WebPChunk class >> on: aByteArray fourCC: aString offset: anInteger size: aSize [
 	^ self new
 		  setBytes: aByteArray fourCC: aString offset: anInteger size: aSize;
 		  yourself
+]
+
+{ #category : 'accessing' }
+WebPChunk >> contentName [
+	"What the chunk holds, in words for a person (RFC 9649, section 2)."
+
+	^ self class contentNames at: fourCC ifAbsent: [ 'Unknown' ]
 ]
 
 { #category : 'accessing' }

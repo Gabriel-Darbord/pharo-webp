@@ -1,6 +1,7 @@
 "
 I decode a lossless image (RFC 9649, section 3). I give its pixels row by row to the object that collects them, so that a large image is never in memory twice.
 
+	| image store |
 	image := WebPImage fromFileNamed: 'drawing.webp'.
 	store := WebPPixelStore width: image width height: image height startingWith: 0.
 	(WebPLosslessDecoder on: image frames first imageChunk) decodeInto: store.

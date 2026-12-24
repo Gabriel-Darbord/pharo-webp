@@ -2,6 +2,15 @@
 I choose which tiles of an image share a group of prefix codes (RFC 9649, section 3.7.2.2).
 
 I start with groups of tiles that have about the same number of bits. Then each tile goes to the group whose codes suit it best, a few times. At last I join two groups as long as this makes the file smaller.
+
+	| dark light |
+	dark := WebPSymbolCounts cacheSize: 0.
+	dark addPixels: (Bitmap new: 100) from: 1 to: 100.
+	light := WebPSymbolCounts cacheSize: 0.
+	light addPixels: ((Bitmap new: 100) atAllPut: 16rFFFFFFFF; yourself) from: 1 to: 100.
+	(WebPTileGrouper on: { dark. light. dark })
+		group;
+		groupOfTile
 "
 Class {
 	#name : 'WebPTileGrouper',

@@ -3,7 +3,7 @@ I write a raster as a lossless image (RFC 9649, section 3). WebPLosslessDecoder 
 
 There are several ways to prepare the pixels, and which one is the best depends on the picture: a photo wants predictions, and a drawing does not. So I write the image in each way and keep the smallest. For a large image I only do this with some of its rows, and write the whole with the best way.
 
-	(WebPLosslessEncoder on: (WebPRaster fromForm: aForm)) contents
+	(WebPLosslessEncoder on: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) contents
 "
 Class {
 	#name : 'WebPLosslessEncoder',

@@ -2,6 +2,8 @@
 I am a square of 16 by 16 pixels: how it is predicted, and the coefficients that correct the prediction. One object is used for all the squares of an image, one after the other.
 
 I have 24 blocks of 4 by 4 samples: 16 of luma, then 4 of each chroma. My contents say for each of them whether it has no coefficient (0), only the first one (1), or more (2). After them, the coefficients have a last block, which holds the first coefficients of the luma blocks (RFC 6386, section 13.1).
+
+	WebPMacroblock new coefficients size = (25 * 16)
 "
 Class {
 	#name : 'WebPMacroblock',

@@ -1,18 +1,19 @@
 "
 I am a WebP file that was read, but whose pixels are not decoded yet. So my size, my chunks and my frames cost nothing.
 
+	| image |
 	image := WebPImage fromFileNamed: 'photo.webp'.
 	image extent.
-	image asForm.
+	image asForm
 
 An animated file has several frames, and a player composes them:
 
-	image isAnimated.
-	image player do: [ :form :milliseconds | form ].
+	(WebPImage fromFileNamed: 'animation.webp') player
+		do: [ :form :milliseconds | form ]
 
 The colour profile, EXIF and XMP are given as bytes, or nil when the file has none:
 
-	image iccProfile.
+	(WebPImage fromFileNamed: 'photo.webp') iccProfile
 
 To know only the size of an image, its first 30 bytes are enough:
 

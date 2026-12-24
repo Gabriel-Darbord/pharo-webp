@@ -1,7 +1,8 @@
 "
 I change the pixels of a raster so that they take less room, and write what the reader needs to undo it (RFC 9649, section 3.5). Each of my subclasses is one transform. WebPTransform and its subclasses undo them.
 
-	(WebPSubtractGreenWriter on: aBitWriter) apply: aRaster
+	(WebPTransformWriter allSubclasses select: [ :each | each subclasses isEmpty ])
+		collect: [ :each | each canApplyTo: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite) ]
 "
 Class {
 	#name : 'WebPTransformWriter',

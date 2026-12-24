@@ -1,15 +1,15 @@
 "
 I write WebP files without any loss: a still picture, or an animation.
 
-	WebPWriter write: aForm toFileNamed: 'picture.webp'.
-
-	WebPWriter new
-		addForm: firstForm duration: 100;
-		addForm: secondForm duration: 100;
-		loopCount: 0;
-		writeToFileNamed: 'animation.webp'
+	WebPWriter write: (Form extent: 4 @ 3 depth: 32) fillWhite toFileNamed: 'picture.webp'
 
 Each form of an animation is the whole picture. I only write the part that changes.
+
+	WebPWriter new
+		addForm: (Form extent: 4 @ 3 depth: 32) fillWhite duration: 100;
+		addForm: (Form extent: 4 @ 3 depth: 32) fillBlack duration: 100;
+		loopCount: 0;
+		writeToFileNamed: 'animation.webp'
 
 A pixel with an alpha of 0 is not seen, and its colour becomes black, which makes the file smaller. To have these colours back too, send keepsTransparentColors: true before the first form.
 

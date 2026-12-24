@@ -1,5 +1,7 @@
 "
 I predict each pixel from its neighbours, and keep the difference (RFC 9649, section 3.5.1). Each tile takes the one of the 14 predictions that leaves the smallest differences.
+
+	((WebPPredictorWriter on: WebPBitWriter new) apply: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) pixels second
 "
 Class {
 	#name : 'WebPPredictorWriter',

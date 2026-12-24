@@ -4,6 +4,8 @@ I add to each pixel a prediction made from its neighbours on the left, above, ab
 I compute on two components at a time: a number with 16 bits for each has room for the sum of two of them.
 
 I keep the last row that I made, because the next one needs it. It has one more pixel at its end: the pixel on the right of the last one is the first pixel of the current row.
+
+	(WebPPredictorTransform predictions at: 12) = #addSelectFrom:to:
 "
 Class {
 	#name : 'WebPPredictorTransform',

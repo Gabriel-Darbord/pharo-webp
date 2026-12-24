@@ -3,9 +3,13 @@ I decode the pixels of a lossless image, before its transforms are undone (RFC 9
 
 A pixel is a literal, a place in the colour cache, or a copy of pixels that came before. A copy reaches back 1048576 pixels at most, so I keep that many and forget the older ones: the memory does not depend on the size of the image. My pixels variable is that window. In it, next is the index of the next pixel, and dropped counts the pixels that are forgotten.
 
-	(WebPEntropyCodedImage on: reader width: 640 height: 480)
-		readCodes;
-		rowsDo: [ :pixels :start | ]
+	| writer reader |
+	writer := WebPBitWriter new.
+	(WebPEntropyCodedWriter on: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite) writer: writer) writeSubImage.
+	reader := WebPBitReader on: writer contents from: 1 to: writer contents size.
+	(WebPEntropyCodedImage on: reader width: 16 height: 16)
+		readSubImageCodes;
+		allPixels
 "
 Class {
 	#name : 'WebPEntropyCodedImage',
@@ -103,7 +107,7 @@ WebPEntropyCodedImage >> cachePixelsTo: stop [
 		cachedTo to: stop - 1 do: [ :index |
 			pixel := pixels at: index.
 			cache
-				at: ((((pixel bitXor: 16r80000000) - 16r80000000 * 16r1E35A7BD bitAnd: 16rFFFFFFFF)
+				at: (((((pixel bitXor: 16r80000000) - 16r80000000) * 16r1E35A7BD bitAnd: 16rFFFFFFFF)
 					 bitShift: cacheShift) + 1)
 				put: pixel ].
 		cachedTo := stop ]
@@ -276,7 +280,7 @@ WebPEntropyCodedImage >> decodeTo: stop [
 							[ cached < index ] whileTrue: [
 								pixel := pixels at: cached.
 								cache
-									at: ((((pixel bitXor: 16r80000000) - 16r80000000 * 16r1E35A7BD bitAnd: 16rFFFFFFFF)
+									at: (((((pixel bitXor: 16r80000000) - 16r80000000) * 16r1E35A7BD bitAnd: 16rFFFFFFFF)
 										 bitShift: cacheShift) + 1)
 									put: pixel.
 								cached := cached + 1 ].

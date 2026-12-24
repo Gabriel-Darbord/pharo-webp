@@ -1,5 +1,7 @@
 "
 I am a transform that has a parameter for each square block of pixels. The parameters are the pixels of a small image.
+
+	WebPBlockTransform subclasses collect: [ :each | each type ]
 "
 Class {
 	#name : 'WebPBlockTransform',

@@ -2,6 +2,11 @@
 I write a raster with prefix codes, copies and a colour cache (RFC 9649, section 3.7). A large image is cut into square tiles, and the tiles that look alike share a group of codes. WebPEntropyCodedImage reads what I write.
 
 A transform has a small image of its own, and I write that one too, without tiles.
+
+	| writer |
+	writer := WebPBitWriter new.
+	(WebPEntropyCodedWriter on: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite) writer: writer) writeSubImage.
+	writer contents
 "
 Class {
 	#name : 'WebPEntropyCodedWriter',

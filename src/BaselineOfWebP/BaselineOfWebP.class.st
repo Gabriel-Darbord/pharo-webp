@@ -21,9 +21,10 @@ BaselineOfWebP >> baseline: spec [
 	spec for: #common do: [
 		spec
 			package: 'WebP';
-			package: 'WebP-Tests' with: [ spec requires: #( 'WebP' ) ].
+			package: 'WebP-UI' with: [ spec requires: #( 'WebP' ) ];
+			package: 'WebP-Tests' with: [ spec requires: #( 'WebP' 'WebP-UI' ) ].
 		spec
-			group: 'default' with: #( 'WebP' );
+			group: 'default' with: #( 'WebP' 'WebP-UI' );
 			group: 'Core' with: #( 'WebP' );
 			group: 'Tests' with: #( 'default' 'WebP-Tests' );
 			group: 'all' with: #( 'Tests' ) ]

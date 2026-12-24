@@ -1,5 +1,12 @@
 "
 I read the coefficients of the blocks from one partition of the data (RFC 6386, section 13). I multiply them by their factors at once, and put them in the macroblock.
+
+	| coefficients |
+	coefficients := Array new: 16 withAll: 0.
+	(WebPTokenDecoder on: #[ 16rFF 16r00 16r12 16r34 ] from: 1 to: 4)
+		probabilities: WebPLossyTables coefficientProbabilities coefficients: coefficients;
+		readBlockAt: 0 type: 0 context: 0 first: 0 factors: #( 4 4 ).
+	coefficients
 "
 Class {
 	#name : 'WebPTokenDecoder',

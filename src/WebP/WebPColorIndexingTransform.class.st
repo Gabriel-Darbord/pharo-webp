@@ -1,5 +1,13 @@
 "
 I replace the green of each pixel by a colour of a table (RFC 9649, section 4.4). When the table has 16 colours or fewer, one pixel of the file holds 2, 4 or 8 pixels of the image, and the rows get longer when I undo them.
+
+	| row |
+	row := Bitmap with: 2r10 << 8 with: 0.
+	WebPColorIndexingTransform new
+		width: 2 height: 1;
+		setColors: (Bitmap with: 16rFF000000 with: 16r00FFFFFF);
+		invertRow: row at: 0.
+	row second printStringHex
 "
 Class {
 	#name : 'WebPColorIndexingTransform',

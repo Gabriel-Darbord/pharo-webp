@@ -1,5 +1,7 @@
 "
 I subtract the green of each pixel from its red and its blue (RFC 9649, section 3.5.3). The three are often alike.
+
+	((WebPSubtractGreenWriter on: WebPBitWriter new) apply: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) pixels first printStringHex
 "
 Class {
 	#name : 'WebPSubtractGreenWriter',

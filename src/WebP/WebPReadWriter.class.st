@@ -1,10 +1,10 @@
 "
 I make WebP one of the image formats of Pharo. ImageReadWriter looks through its subclasses for one that knows a file, so the tools that open an image open a WebP file once I am loaded.
 
-	ImageReadWriter formFromFileNamed: 'picture.webp'.
-	WebPReadWriter putForm: aForm onFileNamed: 'picture.webp'
-
 I read the first picture of an animation, and I write without any loss. WebPImage and WebPWriter can do more.
+
+	WebPReadWriter putForm: (Form extent: 4 @ 3 depth: 32) fillWhite onFileNamed: 'picture.webp'.
+	ImageReadWriter formFromFileNamed: 'picture.webp'
 "
 Class {
 	#name : 'WebPReadWriter',
@@ -14,7 +14,7 @@ Class {
 	#tag : 'Core'
 }
 
-{ #category : 'accessing' }
+{ #category : 'image reading/writing' }
 WebPReadWriter class >> typicalFileExtensions [
 	^ #( 'webp' )
 ]

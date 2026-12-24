@@ -1,6 +1,7 @@
 "
 I decode a lossy image, which is a key frame of a VP8 video (RFC 6386). Each row of macroblocks is read, predicted, smoothed and turned into pixels before the next one, so that the memory I need is a few rows.
 
+	| image store |
 	image := WebPImage fromFileNamed: 'photo.webp'.
 	store := WebPPixelStore width: image width height: image height startingWith: 0.
 	(WebPLossyDecoder on: image frames first imageChunk) decodeInto: store.

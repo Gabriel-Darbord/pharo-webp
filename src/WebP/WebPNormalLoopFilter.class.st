@@ -1,5 +1,13 @@
 "
 I am the normal loop filter (RFC 6386, section 15.3). I change the luma and the chroma, up to three samples on each side of an edge.
+
+	| samples |
+	samples := #[ 100 100 100 100 104 104 104 104 ] copy.
+	WebPNormalLoopFilter new
+		setPlanes: #( nil ) sharpness: 0;
+		setLevel: 20;
+		filterMacroblockEdgeOf: samples from: 5 across: 1 along: 8 count: 1.
+	samples
 "
 Class {
 	#name : 'WebPNormalLoopFilter',

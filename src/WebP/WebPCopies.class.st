@@ -1,5 +1,11 @@
 "
 I am the list of the places in a raster where pixels are not written, but copied from before (RFC 9649, section 3.5.2). Each copy has the index of its first pixel, its length, and its distance as the file gives it: a small number for a pixel nearby, or the number of pixels plus 120.
+
+	WebPCopies new
+		addAt: 5 length: 4 distance: 1;
+		upTo: 10
+			literals: [ :start :stop | start -> stop ]
+			copies: [ :position :length :distance | length ]
 "
 Class {
 	#name : 'WebPCopies',

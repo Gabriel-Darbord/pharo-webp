@@ -4,6 +4,14 @@ I turn the lines of luma and chroma of a lossy image into rows of pixels.
 There is one sample of each chroma for four pixels. RFC 9649 does not say how to spread them, and I do it as libwebp does by default: each pixel takes nine sixteenths of the nearest sample, three of the two next to it, and one of the last (libwebp calls it fancy upsampling). The colours come from the formulas of its file yuv.h. So the pixels are the same as in the programs that use libwebp.
 
 I keep the two chromas in one number, 16 bits apart, to compute them together.
+
+	| planes |
+	planes := #( 16 8 8 ) collect: [ :size |
+		          | plane |
+		          plane := WebPFilteredPlane columns: 1 size: size.
+		          plane samples atAllPut: 128.
+		          plane ].
+	(WebPRowConverter width: 16 height: 16 planes: planes) rowAt: 0 firstLine: 0
 "
 Class {
 	#name : 'WebPRowConverter',

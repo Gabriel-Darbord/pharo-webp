@@ -10,7 +10,7 @@ To show what a clock asks for, with the loops of the file:
 
 	(WebPImage fromFileNamed: 'animation.webp') player formAt: 1500
 
-The canvas is transparent at first, and the place of a frame that is disposed of becomes transparent again. The background colour of the file is a hint that I do not use. libwebp does the same, and my pictures are those of its program anim_dump, bit for bit.
+The canvas is transparent at first, and the place of a frame that is disposed of becomes transparent again. The background colour of the file is a hint that I do not use. libwebp does the same, and my pictures are those of its animation decoder, bit for bit.
 "
 Class {
 	#name : 'WebPPlayer',

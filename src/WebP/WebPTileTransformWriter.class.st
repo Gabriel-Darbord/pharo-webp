@@ -1,5 +1,8 @@
 "
 I am a transform that has one parameter for each square tile of the raster. For each tile I look for the parameter that leaves the smallest numbers.
+
+	WebPTileTransformWriter subclasses collect: [ :each |
+		((each on: WebPBitWriter new) apply: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) size ]
 "
 Class {
 	#name : 'WebPTileTransformWriter',

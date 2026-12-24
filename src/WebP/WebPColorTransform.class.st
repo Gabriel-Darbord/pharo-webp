@@ -1,5 +1,11 @@
 "
 I add to the red a part of the green, and to the blue a part of the green and a part of the red (RFC 9649, section 4.2). The three factors of a block are the red, the green and the blue of its parameter.
+
+	| row |
+	row := Bitmap with: 16rFF102030.
+	WebPColorTransform new
+		invertRow: row from: 1 to: 1 greenToRed: 32 greenToBlue: 0 redToBlue: 0.
+	row first printStringHex
 "
 Class {
 	#name : 'WebPColorTransform',

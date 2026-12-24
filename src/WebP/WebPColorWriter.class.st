@@ -1,5 +1,7 @@
 "
 I guess the red from the green, and the blue from the green and the red, and keep the difference (RFC 9649, section 3.5.2). The three factors of a tile come from the method of least squares.
+
+	((WebPColorWriter on: WebPBitWriter new) apply: (WebPRaster fromForm: (Form extent: 16 @ 16 depth: 32) fillWhite)) pixels second printStringHex
 "
 Class {
 	#name : 'WebPColorWriter',

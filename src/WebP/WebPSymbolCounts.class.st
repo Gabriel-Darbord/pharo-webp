@@ -2,6 +2,10 @@
 I count how often each symbol is used in a part of an image, for the five alphabets of RFC 9649, section 3.7.1. From this I tell how many bits the part takes, without writing it.
 
 The green alphabet also has the lengths of the copies, and the colours of the cache.
+
+	(WebPSymbolCounts cacheSize: 0)
+		addPixels: (Bitmap with: 16rFF000000 with: 16rFFFFFFFF) from: 1 to: 2;
+		bits
 "
 Class {
 	#name : 'WebPSymbolCounts',

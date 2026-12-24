@@ -4,6 +4,11 @@ I hold the samples of one row of macroblocks, for the luma or for one of the two
 Above the row I keep the last line of the row before, and on the left one column for the samples outside of the image. On the right there is room for four samples, which the subblocks of the last macroblock look at. These borders hold the numbers that the RFC gives.
 
 The prediction uses the samples as they were before the loop filter. So the filter works on a copy, which is a WebPFilteredPlane.
+
+	(WebPSamplePlane columns: 1 size: 16)
+		startRow: 0;
+		predict: 0 column: 0 row: 0;
+		samples
 "
 Class {
 	#name : 'WebPSamplePlane',

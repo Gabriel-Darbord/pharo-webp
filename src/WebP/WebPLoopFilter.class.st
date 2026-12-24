@@ -2,6 +2,11 @@
 I smooth the edges between the blocks of a lossy image, which the compression makes visible (RFC 6386, section 15). I work on a row of macroblocks after it is predicted whole.
 
 The image chooses one of my subclasses. The level of a macroblock says how much is smoothed, and it gives my three limits.
+
+	| header |
+	header := WebPLossyHeader on: (WebPImage fromFileNamed: 'photo.webp') frames first imageChunk.
+	header readFrameHeader.
+	WebPLoopFilter for: header planes: #( 16 8 8 )
 "
 Class {
 	#name : 'WebPLoopFilter',
