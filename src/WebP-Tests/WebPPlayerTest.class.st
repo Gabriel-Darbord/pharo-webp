@@ -112,6 +112,19 @@ WebPPlayerTest >> testShowFrame [
 ]
 
 { #category : 'tests' }
+WebPPlayerTest >> testShowFrameThatIsNotThere [
+	"The player stays where it is."
+
+	player showFrame: 2.
+	{
+		-1.
+		0.
+		(player image frames size + 1) } do: [ :index |
+			self should: [ player showFrame: index ] raise: WebPError.
+			self assert: player position equals: 2 ]
+]
+
+{ #category : 'tests' }
 WebPPlayerTest >> testStillImage [
 	| image forms |
 	image := WebPImage fromBytes: WebPTestFiles lossless.

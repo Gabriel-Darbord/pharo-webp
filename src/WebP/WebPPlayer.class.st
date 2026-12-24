@@ -235,8 +235,12 @@ WebPPlayer >> setImage: aWebPImage [
 
 { #category : 'playing' }
 WebPPlayer >> showFrame: anInteger [
-	"Answer the picture with this number. When it is not one of the next ones, the animation is composed again from its start."
+	"Answer the picture with this number, from 1 to the number of frames. When it is not one of the next ones, the animation is composed again from its start."
 
+	(anInteger between: 1 and: image frames size) ifFalse: [
+			WebPError signal: ('There is no frame {1}, the animation has {2}' format: {
+						 anInteger.
+						 image frames size }) ].
 	anInteger < position ifTrue: [ self reset ].
 	[ position < anInteger ] whileTrue: [ self next ].
 	^ form

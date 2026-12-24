@@ -27,7 +27,8 @@ whole pictures:
 Each picture is a new `Form` of 32 bits. You can keep it and change it.
 
 `next` answers one picture after the other, and `nil` at the end. `reset` goes
-back to the start. `showFrame:` goes to the frame with a number.
+back to the start. `showFrame:` goes to the frame with a number, from 1 to the
+number of frames. Another number signals a `WebPError`.
 
 ## With a clock
 
