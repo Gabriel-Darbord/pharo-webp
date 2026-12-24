@@ -154,6 +154,22 @@ WebPContainerTest >> testCutChunkInAnAnimation [
 ]
 
 { #category : 'tests - broken files' }
+WebPContainerTest >> testCutFrameAfterAStrayImage [
+	"An image chunk that is in no frame does not make a still image of an animation. Without the end, a frame would be missing."
+
+	| file whole last |
+	file := self animationWithFrames: {
+			        (WebPTestFiles imageChunkOf: WebPTestFiles lossless).
+			        (self frameAt: 0 @ 0) }.
+	self assert: (WebPImage fromBytes: file) frames size equals: 1.
+	whole := WebPTestFiles chunks: { (self frameAt: 2 @ 2) }.
+	self assert: (WebPImage fromBytes: (self file: file withEnd: whole)) frames size equals: 2.
+	{ 3. 20. (whole size - 2) } do: [ :size |
+		last := whole first: size.
+		self should: (self file: file withEnd: last) failAt: file size ]
+]
+
+{ #category : 'tests - broken files' }
 WebPContainerTest >> testEveryCutIsRefused [
 	"No beginning of a file is taken for a file."
 
