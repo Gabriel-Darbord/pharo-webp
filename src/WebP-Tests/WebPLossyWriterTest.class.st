@@ -126,6 +126,30 @@ WebPLossyWriterTest >> testAnimation [
 ]
 
 { #category : 'tests - animation' }
+WebPLossyWriterTest >> testAnimationOfOpaqueFormsHasNoColoursToKeep [
+	"The pixels that did not change are transparent in a blended frame. Their colour is not one that the user gave. The squares that change have sharp edges, so blending them is smaller."
+
+	| before after files frame |
+	before := self photo: 96 @ 96.
+	after := before copy: before boundingBox.
+	0 to: 95 do: [ :y |
+		0 to: 95 do: [ :x |
+			(x \\ 16 < 8 and: [ y \\ 16 < 8 ]) ifTrue: [
+				after pixelValueAt: x @ y put: ((before pixelValueAt: x @ y) bitXor: 16rFFFFFF) ] ] ].
+	files := #( false true ) collect: [ :keeps |
+		         WebPWriter new
+			         keepsTransparentColors: keeps;
+			         quality: 75;
+			         addForm: before duration: 100;
+			         addForm: after duration: 100;
+			         contents ].
+	frame := (WebPImage fromBytes: files first) frames second.
+	self assert: frame blends.
+	self deny: frame isLossless.
+	self assert: files second equals: files first
+]
+
+{ #category : 'tests - animation' }
 WebPLossyWriterTest >> testAnimationWithAlpha [
 	"The second picture has transparent pixels where the first one has none, so it cannot be blended."
 
@@ -263,11 +287,48 @@ WebPLossyWriterTest >> testTargetSizeCountsAllChunks [
 ]
 
 { #category : 'tests - target size' }
+WebPLossyWriterTest >> testTargetSizeIsForThePictureAfter [
+
+	| form writer |
+	form := self photo: 60 @ 50.
+	writer := WebPWriter new.
+	writer
+		targetSize: 700;
+		form: form;
+		targetSize: nil.
+	self assert: writer contents size <= 700.
+	writer form: form.
+	self assert: writer contents equals: (WebPWriter bytesOf: form)
+]
+
+{ #category : 'tests - target size' }
 WebPLossyWriterTest >> testTargetSizeIsNotForAnimations [
 
 	| writer |
 	writer := WebPWriter new targetSize: 1000.
 	self should: [ writer addForm: (self photo: 9 @ 9) duration: 10 ] raise: WebPError
+]
+
+{ #category : 'tests - target size' }
+WebPLossyWriterTest >> testTargetSizeTakesFewTries [
+	"The size of a flat picture hardly changes with the index, so an estimate would go through the indexes one by one."
+
+	| picture |
+	picture := WebPLossyPicture new.
+	#( 0 90 100 101 1000 ) do: [ :room |
+		| low high sizes |
+		low := -1.
+		high := 128.
+		sizes := Dictionary new.
+		[ high - low > 1 ] whileTrue: [
+			| index |
+			index := picture indexBetween: low and: high sizes: sizes room: room.
+			self assert: (index between: low + 1 and: high - 1).
+			sizes at: index put: (index > 125 ifTrue: [ 100 ] ifFalse: [ 102 ]).
+			(sizes at: index) <= room
+				ifTrue: [ high := index ]
+				ifFalse: [ low := index ] ].
+		self assert: sizes size <= 12 ]
 ]
 
 { #category : 'tests - target size' }

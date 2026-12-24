@@ -46,8 +46,11 @@ WebPWriter new
 The writer looks for the best quality that fits. The number is for the whole
 file, with its alpha and its metadata. When the lowest quality is still too
 large, the writer signals a `WebPError` that says how many bytes the smallest
-file has. The search encodes the picture several times, so it takes longer than
-a quality.
+file has. The search encodes the picture about five times, and never more than
+twelve times, so it takes longer than a quality.
+
+`targetSize:` counts for the form that comes after it. With `nil` the next form has
+no such limit.
 
 ## Lossless or lossy
 

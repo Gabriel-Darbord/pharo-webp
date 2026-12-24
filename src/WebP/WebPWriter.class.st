@@ -132,14 +132,14 @@ WebPWriter >> addForm: aForm duration: milliseconds [
 
 { #category : 'private - pictures' }
 WebPWriter >> addFrameAt: aRectangle duration: milliseconds raster: aRaster blended: anotherRaster [
-	"The first raster replaces what is there, and the second one, when there is one, is blended with it. Keep the smallest way to write one of them."
+	"The first raster replaces what is there, and the second one, when there is one, is blended with it. Keep the smallest way to write one of them. The transparent pixels of the second one stand for what did not change. Nobody gave them a colour, so there is none to keep."
 
 	| chunks isBlended |
-	chunks := self smallestChunksOf: aRaster.
+	chunks := self smallestChunksOf: aRaster keepsTransparentColors: keepsTransparentColors.
 	isBlended := false.
 	anotherRaster ifNotNil: [
 		| others |
-		others := self smallestChunksOf: anotherRaster.
+		others := self smallestChunksOf: anotherRaster keepsTransparentColors: false.
 		(self sizeOf: others) < (self sizeOf: chunks) ifTrue: [
 			isBlended := true.
 			chunks := others ] ].
@@ -185,9 +185,7 @@ WebPWriter >> chunks [
 
 	frames ifNotEmpty: [ ^ self chunksAround: { self animationHeader } , frames ].
 	picture ifNotNil: [
-		| others |
-		others := self sizeOfFileWith: (self chunksAround: picture emptyChunks).
-		^ self chunksAround: (picture chunksWithin: targetSize besides: others) ].
+		^ self chunksAround: (picture chunksBesides: (self sizeOfFileWith: (self chunksAround: picture emptyChunks))) ].
 	image ifNil: [ WebPError signal: 'There is no picture to write' at: 0 ].
 	^ self chunksAround: image
 ]
@@ -243,10 +241,12 @@ WebPWriter >> form: aForm [
 	picture := nil.
 	targetSize ifNotNil: [
 		self checkLossySize.
-		^ picture := self lossyPictureOf: raster ].
+		picture := self lossyPictureOf: raster keepsTransparentColors: keepsTransparentColors.
+		picture targetSize: targetSize.
+		^ self ].
 	image := quality
 		         ifNil: [ self losslessChunksOf: raster ]
-		         ifNotNil: [ self lossyChunksOf: raster ]
+		         ifNotNil: [ self lossyChunksOf: raster keepsTransparentColors: keepsTransparentColors ]
 ]
 
 { #category : 'private - chunks' }
@@ -302,18 +302,18 @@ WebPWriter >> losslessChunksOf: aRaster [
 ]
 
 { #category : 'private - pictures' }
-WebPWriter >> lossyChunksOf: aRaster [
+WebPWriter >> lossyChunksOf: aRaster keepsTransparentColors: aBoolean [
 
 	self checkLossySize.
-	^ (self lossyPictureOf: aRaster) chunksOfQuality: quality
+	^ (self lossyPictureOf: aRaster keepsTransparentColors: aBoolean) chunksOfQuality: quality
 ]
 
 { #category : 'private - pictures' }
-WebPWriter >> lossyPictureOf: aRaster [
+WebPWriter >> lossyPictureOf: aRaster keepsTransparentColors: aBoolean [
 
-	^ WebPLossyPicture on: ((aRaster hasAlpha and: [ keepsTransparentColors not ])
-			   ifTrue: [ aRaster withTransparentPixelsFilled ]
-			   ifFalse: [ aRaster ])
+	^ WebPLossyPicture on: ((aBoolean or: [ aRaster hasAlpha not ])
+			   ifTrue: [ aRaster ]
+			   ifFalse: [ aRaster withTransparentPixelsFilled ])
 ]
 
 { #category : 'accessing' }
@@ -351,19 +351,19 @@ WebPWriter >> sizeOfFileWith: aCollection [
 ]
 
 { #category : 'private - pictures' }
-WebPWriter >> smallestChunksOf: aRaster [
+WebPWriter >> smallestChunksOf: aRaster keepsTransparentColors: aBoolean [
 	"A frame can be lossless although a quality was given: a part with few colours is often smaller this way."
 
 	| lossless lossy |
 	lossless := self losslessChunksOf: aRaster.
 	quality ifNil: [ ^ lossless ].
-	lossy := self lossyChunksOf: aRaster.
+	lossy := self lossyChunksOf: aRaster keepsTransparentColors: aBoolean.
 	^ (self sizeOf: lossy) < (self sizeOf: lossless) ifTrue: [ lossy ] ifFalse: [ lossless ]
 ]
 
 { #category : 'accessing' }
 WebPWriter >> targetSize: anInteger [
-	"Write the still picture that comes after with a loss, in the best quality whose file has at most so many bytes, with its metadata. There is no need to give a quality. When even the lowest quality needs more bytes, writing the file signals an error that tells how many."
+	"Write the still picture that comes after with a loss, in the best quality whose file has at most so many bytes, with its metadata. There is no need to give a quality. When even the lowest quality needs more bytes, writing the file signals an error that tells how many. With nil, which is what a new writer has, there is no such size, and quality: decides."
 
 	targetSize := anInteger
 ]
