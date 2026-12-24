@@ -15,7 +15,7 @@ Class {
 { #category : 'helpers' }
 WebPPlayerTest >> checksumOf: aForm [
 	| cleared |
-	cleared := aForm deepCopy.
+	cleared := aForm copy: aForm boundingBox.
 	cleared bits withIndexDo: [ :pixel :index |
 		pixel < 16r1000000 ifTrue: [ cleared bits at: index put: 0 ] ].
 	^ WebPTestFiles md5Of: cleared

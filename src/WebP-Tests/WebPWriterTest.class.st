@@ -83,7 +83,7 @@ WebPWriterTest >> testBlendingIsUsedWhenItIsSmaller [
 	random := Random seed: 3.
 	first := Form extent: 60 @ 60 depth: 32.
 	first bits: ((1 to: 3600) collect: [ :each | 16rFF000000 + (random nextInteger: 16rFFFFFF) ] as: Bitmap).
-	second := first deepCopy.
+	second := first copy: first boundingBox.
 	{ (0 @ 0). (30 @ 20). (59 @ 59) } do: [ :each | second pixelValueAt: each put: 16rFFFFFFFF ].
 	writer := WebPWriter new.
 	writer

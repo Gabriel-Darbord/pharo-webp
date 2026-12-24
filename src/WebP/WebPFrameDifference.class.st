@@ -5,7 +5,7 @@ There are two ways to write it. The rectangle around the changes can replace wha
 
 	| before after |
 	before := Form extent: 8 @ 8 depth: 32.
-	after := before deepCopy.
+	after := before copy: before boundingBox.
 	after colorAt: 3 @ 5 put: Color red.
 	(WebPFrameDifference
 		from: (WebPRaster fromForm: before)

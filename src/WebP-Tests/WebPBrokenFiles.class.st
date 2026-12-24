@@ -138,10 +138,10 @@ WebPBrokenFiles >> read: aByteArray [
 	size := aByteArray size + 1 + (self pixelsOf: aByteArray).
 	best := self timeToRead: aByteArray.
 	self count: aByteArray.
-	best - 1000 * 1000 / size > slowest ifFalse: [ ^ self ].
+	(best - 1000) * 1000 / size > slowest ifFalse: [ ^ self ].
 	2 timesRepeat: [ best := best min: (self timeToRead: aByteArray) ].
-	best - 1000 * 1000 / size > slowest ifFalse: [ ^ self ].
-	slowest := best - 1000 * 1000 / size.
+	(best - 1000) * 1000 / size > slowest ifFalse: [ ^ self ].
+	slowest := (best - 1000) * 1000 / size.
 	slowestFile := aByteArray
 ]
 
