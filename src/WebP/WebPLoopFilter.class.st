@@ -25,12 +25,19 @@ Class {
 
 { #category : 'instance creation' }
 WebPLoopFilter class >> for: aLossyHeader planes: aCollection [
-	"The planes are the luma and the two chromas."
+	"The filter that the header names."
 
 	^ (aLossyHeader usesSimpleFilter
 		   ifTrue: [ WebPSimpleLoopFilter ]
-		   ifFalse: [ WebPNormalLoopFilter ]) new
-		  setPlanes: aCollection sharpness: aLossyHeader sharpness;
+		   ifFalse: [ WebPNormalLoopFilter ]) planes: aCollection sharpness: aLossyHeader sharpness
+]
+
+{ #category : 'instance creation' }
+WebPLoopFilter class >> planes: aCollection sharpness: anInteger [
+	"The planes are the luma and the two chromas."
+
+	^ self new
+		  setPlanes: aCollection sharpness: anInteger;
 		  yourself
 ]
 

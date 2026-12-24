@@ -46,6 +46,13 @@ WebPBooleanDecoder class >> on: aByteArray from: start to: stop [
 		  yourself
 ]
 
+{ #category : 'constants' }
+WebPBooleanDecoder class >> shifts [
+	"For each range less one, how many bits it has to move to the left until it has eight of them again."
+
+	^ Shifts
+]
+
 { #category : 'reading' }
 WebPBooleanDecoder >> bit: probability [
 	"Answer 0 or 1. The probability is the one of a 0, out of 256 (RFC 6386, section 7.3)."
