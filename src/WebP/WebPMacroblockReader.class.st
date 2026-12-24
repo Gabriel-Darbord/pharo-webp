@@ -47,10 +47,9 @@ WebPMacroblockReader class >> on: aLossyHeader [
 WebPMacroblockReader >> readBlock: aBlock type: aTypeOffset first: aFirstIndex factors: anArray above: aboveIndex left: leftIndex from: aTokenDecoder [
 	"Answer whether the block has something that changes the prediction."
 
-	| base end flag content |
-	base := aBlock * 16.
+	| end flag |
 	end := aTokenDecoder
-		       readBlockAt: base
+		       readBlockAt: aBlock * 16
 		       type: aTypeOffset
 		       context: (aboveFlags at: aboveIndex) + (leftFlags at: leftIndex)
 		       first: aFirstIndex
@@ -58,11 +57,7 @@ WebPMacroblockReader >> readBlock: aBlock type: aTypeOffset first: aFirstIndex f
 	flag := end > aFirstIndex ifTrue: [ 1 ] ifFalse: [ 0 ].
 	aboveFlags at: aboveIndex put: flag.
 	leftFlags at: leftIndex put: flag.
-	content := end > 1
-		           ifTrue: [ 2 ]
-		           ifFalse: [ (macroblock coefficients at: base + 1) = 0 ifTrue: [ 0 ] ifFalse: [ 1 ] ].
-	macroblock contents at: aBlock + 1 put: content.
-	^ content > 0
+	^ macroblock noteContentOf: aBlock end: end
 ]
 
 { #category : 'private - coefficients' }
@@ -134,7 +129,7 @@ WebPMacroblockReader >> readFirstCoefficientsAt: anOffset from: aTokenDecoder fa
 		       factors: anArray.
 	aboveFlags at: anOffset + 9 put: (end min: 1).
 	leftFlags at: 9 put: (end min: 1).
-	end > 0 ifTrue: [ self spreadFirstCoefficients ]
+	end > 0 ifTrue: [ macroblock spreadFirstCoefficients ]
 ]
 
 { #category : 'private - modes' }
@@ -196,8 +191,7 @@ WebPMacroblockReader >> rememberMode: aSymbol at: aColumn [
 	"RFC 6386, section 11.3: the mode that the neighbours suppose for the subblocks of a macroblock that is predicted whole."
 
 	| mode |
-	mode := #( #dc #trueMotion #vertical #horizontal ) indexOf: aSymbol.
-	mode := mode - 1.
+	mode := (WebPLossyTables wholeModes indexOf: aSymbol) - 1.
 	leftModes atAllPut: mode.
 	aboveModes from: aColumn * 4 + 1 to: aColumn * 4 + 4 put: mode
 ]
@@ -228,37 +222,6 @@ WebPMacroblockReader >> skipCoefficientsAt: aColumn [
 	leftFlags from: 1 to: last put: 0.
 	macroblock contents atAllPut: 0.
 	macroblock hasCoefficients: false
-]
-
-{ #category : 'private - coefficients' }
-WebPMacroblockReader >> spreadFirstCoefficients [
-	"RFC 6386, section 14.3: the inverse of the Walsh-Hadamard transform. The results are coefficients, so they are kept in 16 bits too."
-
-	| numbers |
-	numbers := macroblock coefficients.
-	385 to: 388 do: [ :index |
-		| a b c d |
-		a := (numbers at: index) + (numbers at: index + 12).
-		b := (numbers at: index + 4) + (numbers at: index + 8).
-		c := (numbers at: index + 4) - (numbers at: index + 8).
-		d := (numbers at: index) - (numbers at: index + 12).
-		numbers at: index put: a + b.
-		numbers at: index + 4 put: d + c.
-		numbers at: index + 8 put: a - b.
-		numbers at: index + 12 put: d - c ].
-	0 to: 3 do: [ :row |
-		| a b c d index |
-		index := 385 + (row * 4).
-		a := (numbers at: index) + 3 + (numbers at: index + 3).
-		b := (numbers at: index + 1) + (numbers at: index + 2).
-		c := (numbers at: index + 1) - (numbers at: index + 2).
-		d := (numbers at: index) + 3 - (numbers at: index + 3).
-		index := row * 64 + 1.
-		numbers at: index put: (WebPTokenDecoder wordFrom: (a + b bitShift: -3)).
-		numbers at: index + 16 put: (WebPTokenDecoder wordFrom: (d + c bitShift: -3)).
-		numbers at: index + 32 put: (WebPTokenDecoder wordFrom: (a - b bitShift: -3)).
-		numbers at: index + 48 put: (WebPTokenDecoder wordFrom: (d - c bitShift: -3)) ].
-	numbers from: 385 to: 400 put: 0
 ]
 
 { #category : 'reading' }

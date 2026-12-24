@@ -50,6 +50,13 @@ WebPContainerReader >> animationFrameIn: aChunk [
 	^ frame
 ]
 
+{ #category : 'private - chunks' }
+WebPContainerReader >> announcesAnimation: aChunk [
+	"RFC 9649, section 2.7, figure 7: a flag of the chunk VP8X."
+
+	^ (aChunk isNamed: 'VP8X') and: [ (bytes at: aChunk start) anyMask: 16r02 ]
+]
+
 { #category : 'private - reading' }
 WebPContainerReader >> canvasExtentOf: aChunk [
 	"RFC 9649, section 2.7, figure 7."
@@ -105,12 +112,14 @@ WebPContainerReader >> chunksFrom: start to: end until: aBlock [
 
 { #category : 'private - chunks' }
 WebPContainerReader >> chunksOfFile [
-	"A still image needs nothing that comes after it. So a chunk that is not complete there is left out with all that follows it, as dwebp does. An animation needs all its frames."
+	"A still image needs nothing that comes after it. So a chunk that is not complete there is left out with all that follows it, as dwebp does. An animation needs all its frames, and an image chunk that is in none of them says nothing."
 
 	^ self
 		  chunksFrom: 13
 		  to: stop
-		  until: [ :index :found | (self isCutAt: index) and: [ found anySatisfy: [ :each | self isImageChunk: each ] ] ]
+		  until: [ :index :found |
+			  (self isCutAt: index) and: [
+				  (found anySatisfy: [ :each | self isImageChunk: each ]) and: [ (self announcesAnimation: found first) not ] ] ]
 ]
 
 { #category : 'private - bytes' }

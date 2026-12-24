@@ -77,6 +77,28 @@ WebPRaster >> clearTransparentPixels [
 		(pixels at: index) < 16r1000000 ifTrue: [ pixels at: index put: 0 ] ]
 ]
 
+{ #category : 'transparency' }
+WebPRaster >> fillSquareAt: aPoint with: aColour [
+	"The colour is for a square with nothing visible. Answer the one that was used."
+
+	| red green blue count colour |
+	red := green := blue := count := 0.
+	self indexesOfSquareAt: aPoint do: [ :index |
+		| pixel |
+		pixel := pixels at: index.
+		pixel >= 16r1000000 ifTrue: [
+			count := count + 1.
+			red := red + ((pixel bitShift: -16) bitAnd: 255).
+			green := green + ((pixel bitShift: -8) bitAnd: 255).
+			blue := blue + (pixel bitAnd: 255) ] ].
+	colour := count = 0
+		          ifTrue: [ aColour ]
+		          ifFalse: [ ((red // count) bitShift: 16) + ((green // count) bitShift: 8) + (blue // count) ].
+	self indexesOfSquareAt: aPoint do: [ :index |
+		(pixels at: index) < 16r1000000 ifTrue: [ pixels at: index put: colour ] ].
+	^ colour
+]
+
 { #category : 'testing' }
 WebPRaster >> hasAlpha [
 	^ (1 to: self size) anySatisfy: [ :index | (pixels at: index) < 16rFF000000 ]
@@ -85,6 +107,14 @@ WebPRaster >> hasAlpha [
 { #category : 'accessing' }
 WebPRaster >> height [
 	^ height
+]
+
+{ #category : 'transparency' }
+WebPRaster >> indexesOfSquareAt: aPoint do: aBlock [
+	"The squares at the right and at the bottom can be smaller."
+
+	aPoint y to: (aPoint y + 7 min: height - 1) do: [ :y |
+		y * width + aPoint x + 1 to: y * width + (aPoint x + 8 min: width) do: aBlock ]
 ]
 
 { #category : 'accessing' }
@@ -124,4 +154,17 @@ WebPRaster >> withPixels: aBitmap [
 	"The same size with other pixels."
 
 	^ self class pixels: aBitmap width: width height: height
+]
+
+{ #category : 'transparency' }
+WebPRaster >> withTransparentPixelsFilled [
+	"A lossy image spreads the colour of a pixel over its neighbours. So a pixel that nobody sees takes the mean colour of the visible ones in its square of 8 by 8 pixels. In a square with nothing visible, it takes the colour of the square before."
+
+	| result colour |
+	result := self withPixels: pixels copy.
+	colour := 0.
+	0 to: height - 1 by: 8 do: [ :top |
+		0 to: width - 1 by: 8 do: [ :left |
+			colour := result fillSquareAt: left @ top with: colour ] ].
+	^ result
 ]

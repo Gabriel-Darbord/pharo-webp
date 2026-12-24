@@ -8,6 +8,9 @@ WebP images in Pharo, read and written, without any native library.
 - **It reads every WebP file**: lossy, lossless, transparent or animated. The
   pixels are the same as those of `libwebp`, the library of Google.
 - **It writes lossless files**, still or animated. Every pixel comes back.
+- **It writes lossy files**, with a quality or with a size in bytes to keep. For
+  the same likeness (SSIM) its files are a little smaller than those of `cwebp`
+  with its usual options.
 - **It is one more image format of Pharo.** `ImageReadWriter` finds it, so the
   tools that open an image open a WebP file. The inspector and the file browser
   show it too.
@@ -19,6 +22,14 @@ WebP images in Pharo, read and written, without any native library.
 form := (Form extent: 64 @ 64 depth: 32) fillColor: Color orange.
 WebPWriter write: form toFileNamed: 'picture.webp'.
 ImageReadWriter formFromFileNamed: 'picture.webp'
+```
+
+For a photo, a quality from 0 to 100 makes the file much smaller:
+
+```smalltalk
+| form |
+form := (Form extent: 64 @ 64 depth: 32) fillColor: Color orange.
+WebPWriter write: form quality: 75 toFileNamed: 'photo.webp'
 ```
 
 ## Load it
@@ -44,7 +55,8 @@ groups are:
 - [Reading](docs/reading.md): pixels, sizes, transparency, metadata, errors and
   limits.
 - [Animations](docs/animations.md): frames, and the object that plays them.
-- [Writing](docs/writing.md): still pictures, animations and what the options do.
+- [Writing](docs/writing.md): lossless or lossy, still pictures, animations and
+  what the options do.
 - [Tools](docs/tools.md): the inspector, the file browser and a morph.
 - [How it follows the standards](docs/standards.md): where the documents and
   `libwebp` differ, and what this library does.
@@ -54,7 +66,8 @@ groups are:
 
 ## What it does not do
 
-- It does not write lossy files.
+- It uses one core of the processor. `cwebp` writes a large photo many times
+  faster.
 - It gives the colour profile of a file as bytes, and does not apply it.
 - It reads a file as a whole. It does not show a part of an image while the rest
   is still loading.

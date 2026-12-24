@@ -154,6 +154,20 @@ WebPLossyTables class >> dcFactors [
 	     122 124 126 128 130 132 134 136 138 140 143 145 148 151 154 157 )
 ]
 
+{ #category : 'quantizers' }
+WebPLossyTables class >> factorsFor: anIndex differences: anArray [
+	"RFC 6386, sections 9.6 and 14.1. Three pairs of factors, for the first coefficient and for the others: those of the luma, those of the block of first coefficients, and those of the chroma. The five differences change the index for some of them."
+
+	| dc ac |
+	dc := [ :difference :largest | self dcFactors at: ((anIndex + difference max: 0) min: largest) + 1 ].
+	ac := [ :difference | self acFactors at: ((anIndex + difference max: 0) min: 127) + 1 ].
+	^ {
+		  { (dc value: anArray first value: 127). (ac value: 0) }.
+		  { ((dc value: (anArray at: 2) value: 127) * 2).
+		  ((ac value: (anArray at: 3)) * 155 // 100 max: 8) }.
+		  { (dc value: (anArray at: 4) value: 117). (ac value: (anArray at: 5)) } }
+]
+
 { #category : 'tables' }
 WebPLossyTables class >> largeValueProbabilities [
 	"RFC 6386, section 13.2: Pcat3 to Pcat6, the probabilities of the additional bits of the large coefficients."
@@ -223,6 +237,13 @@ WebPLossyTables class >> subblockModeTree [
 	"RFC 6386, section 11.2: bmode_tree. A positive number is the next place in the tree, and a number below 1 is a mode with its sign changed."
 
 	^ #( 0 2 -1 4 -2 6 8 12 -3 10 -5 -6 -4 14 -7 16 -8 -9 )
+]
+
+{ #category : 'constants' }
+WebPLossyTables class >> wholeModes [
+	"The modes of a whole macroblock. Their order is the one of the modes that they give to the subblocks, for the neighbours that look at them (RFC 6386, section 11.3)."
+
+	^ #( #dc #trueMotion #vertical #horizontal )
 ]
 
 { #category : 'tables' }

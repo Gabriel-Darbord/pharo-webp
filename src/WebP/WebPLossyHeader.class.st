@@ -88,19 +88,6 @@ WebPLossyHeader >> quantizerOf: aSegment [
 ]
 
 { #category : 'private - reading' }
-WebPLossyHeader >> quantizersFrom: anIndex differences: anArray [
-	| dc ac |
-	dc := [ :difference :largest |
-	      WebPLossyTables dcFactors at: ((anIndex + difference max: 0) min: largest) + 1 ].
-	ac := [ :difference | WebPLossyTables acFactors at: ((anIndex + difference max: 0) min: 127) + 1 ].
-	^ {
-		  { (dc value: anArray first value: 127). (ac value: 0) }.
-		  { ((dc value: (anArray at: 2) value: 127) * 2).
-		  ((ac value: (anArray at: 3)) * 155 // 100 max: 8) }.
-		  { (dc value: (anArray at: 4) value: 117). (ac value: (anArray at: 5)) } }
-]
-
-{ #category : 'private - reading' }
 WebPLossyHeader >> readCoefficientProbabilities [
 	"RFC 6386, section 13.4."
 
@@ -182,8 +169,8 @@ WebPLossyHeader >> readQuantizers [
 	base := modes literal: 7.
 	differences := (1 to: 5) collect: [ :each | (modes optionalSigned: 4) ifNil: [ 0 ] ].
 	quantizers := segmentQuantizers collect: [ :each |
-		              self
-			              quantizersFrom: (usesSegments
+		              WebPLossyTables
+			              factorsFor: (usesSegments
 					               ifFalse: [ base ]
 					               ifTrue: [ segmentsAreAbsolute ifTrue: [ each ] ifFalse: [ each + base ] ])
 			              differences: differences ]

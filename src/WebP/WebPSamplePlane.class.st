@@ -126,10 +126,29 @@ WebPSamplePlane >> addFirst: aCoefficient to: anIndex [
 					 ifFalse: [ sample < 0 ifTrue: [ 0 ] ifFalse: [ 255 ] ]) ] ]
 ]
 
+{ #category : 'accessing' }
+WebPSamplePlane >> columns [
+	"The number of macroblocks in a row."
+
+	^ columns
+]
+
 { #category : 'private' }
 WebPSamplePlane >> copyAboveAt: base [
 	base to: base + ((size - 1) * stride) by: stride do: [ :index |
 		samples replaceFrom: index to: index + size - 1 with: samples startingAt: base - stride ]
+]
+
+{ #category : 'subblocks' }
+WebPSamplePlane >> copyAboveRightAt: base [
+	"The samples above on the right of the last column of subblocks come from the macroblock above for all four rows. They are copied down, where the next macroblock has nothing yet."
+
+	1 to: 3 do: [ :row |
+		samples
+			replaceFrom: base + ((row * 4 - 1) * stride) + 16
+			to: base + ((row * 4 - 1) * stride) + 19
+			with: samples
+			startingAt: base - stride + 16 ]
 ]
 
 { #category : 'private' }
@@ -304,23 +323,24 @@ WebPSamplePlane >> predictMean: base [
 		line to: line + 3 do: [ :index | samples at: index put: sum ] ]
 ]
 
+{ #category : 'subblocks' }
+WebPSamplePlane >> predictSubblock: aMode at: anIndex [
+
+	self perform: (self class subblockPredictions at: aMode + 1) with: anIndex
+]
+
 { #category : 'macroblocks' }
 WebPSamplePlane >> predictSubblocksOf: aMacroblock column: aColumn [
-	"RFC 6386, section 12.3. Each subblock is corrected before the next one is predicted. The samples above on the right of the last column come from the macroblock above for all four rows, so they are copied down first, where the next macroblock has nothing yet."
+	"RFC 6386, section 12.3. Each subblock is corrected before the next one is predicted."
 
 	| base modes |
 	base := stride + 2 + (aColumn * size).
-	1 to: 3 do: [ :row |
-		samples
-			replaceFrom: base + ((row * 4 - 1) * stride) + 16
-			to: base + ((row * 4 - 1) * stride) + 19
-			with: samples
-			startingAt: base - stride + 16 ].
+	self copyAboveRightAt: base.
 	modes := aMacroblock subblockModes.
 	0 to: 15 do: [ :block |
 		| index |
 		index := base + ((block bitShift: -2) * 4 * stride) + ((block bitAnd: 3) * 4).
-		self perform: (self class subblockPredictions at: (modes at: block + 1) + 1) with: index.
+		self predictSubblock: (modes at: block + 1) at: index.
 		self addCoefficientsOf: aMacroblock block: block at: index ]
 ]
 

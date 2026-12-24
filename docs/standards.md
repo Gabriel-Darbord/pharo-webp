@@ -35,6 +35,33 @@ All four transforms, back references, the colour cache, and several groups of
 prefix codes. A file has the simple form when it has no metadata and one frame,
 and the extended form otherwise.
 
+## What a lossy file from this library uses
+
+- All the predictions: four for a whole block of 16 by 16 pixels, ten for a block
+  of 4 by 4, and four for the colours.
+- The probabilities of the coefficients, counted on the picture. A picture is
+  encoded once: the choices are made with the probabilities that were counted up
+  to then.
+- A mark for each block without coefficients, so that it takes hardly any room.
+- Up to four segments. Smooth parts of the picture lose less than parts with much
+  detail, where the eye sees it less. Each segment has its own quantiser and its
+  own level of the loop filter.
+- The normal loop filter. The quantiser decides its level.
+
+These things are left out:
+
+| What | Why |
+| --- | --- |
+| Several partitions for the coefficients | They let a decoder work with several cores. They make the file a little larger. |
+| The simple loop filter, and another sharpness than 0 | The simple filter is for decoders with little power, and does nothing for the colours. |
+| Other quantisers for the colours and for the averages of the blocks | At the same SSIM the files were not smaller. |
+| A second look at each coefficient, with its price in bits (*trellis*) | At the same SSIM the files were not smaller, and it took 15 to 30 percent more time. |
+| Alpha with fewer values | The alpha would not come back as it was. |
+
+The format has 512 KiB for the predictions of all blocks. A photo of many million
+pixels can need more. This library then uses fewer blocks of 4 by 4, and still
+writes the file. `cwebp` stops with an error.
+
 ## Broken files without one right picture
 
 `libwebp` itself reads some broken lossy files in more than one way. No encoder

@@ -1,9 +1,20 @@
 "
-I write WebP files without any loss: a still picture, or an animation.
+I write WebP files: a still picture, or an animation. Without any other wish nothing is lost.
 
 	WebPWriter write: (Form extent: 4 @ 3 depth: 32) fillWhite toFileNamed: 'picture.webp'
 
-Each form of an animation is the whole picture. I only write the part that changes.
+A photo is much smaller when it may lose what the eye hardly sees. A quality from 0 to 100 says how much. The transparency is never changed.
+
+	WebPWriter write: (Form extent: 4 @ 3 depth: 32) fillWhite quality: 75 toFileNamed: 'photo.webp'
+
+I can also look for the best quality that fits in a number of bytes.
+
+	WebPWriter new
+		targetSize: 2000;
+		form: (Form extent: 4 @ 3 depth: 32) fillWhite;
+		writeToFileNamed: 'photo.webp'
+
+Each form of an animation is the whole picture. I only write the part that changes. With a quality, each part is lossy or lossless, whichever is smaller.
 
 	WebPWriter new
 		addForm: (Form extent: 4 @ 3 depth: 32) fillWhite duration: 100;
@@ -29,7 +40,10 @@ Class {
 		'keepsTransparentColors',
 		'iccProfile',
 		'exif',
-		'xmp'
+		'xmp',
+		'quality',
+		'targetSize',
+		'picture'
 	],
 	#category : 'WebP-Writing',
 	#package : 'WebP',
@@ -45,6 +59,16 @@ WebPWriter class >> bytesOf: aForm [
 		  contents
 ]
 
+{ #category : 'writing' }
+WebPWriter class >> bytesOf: aForm quality: aNumber [
+	"The bytes of a lossy file with this picture. See quality:."
+
+	^ self new
+		  quality: aNumber;
+		  form: aForm;
+		  contents
+]
+
 { #category : 'constants' }
 WebPWriter class >> longestDuration [
 	"RFC 9649, section 2.7.1.1: 24 bits."
@@ -53,10 +77,27 @@ WebPWriter class >> longestDuration [
 ]
 
 { #category : 'constants' }
+WebPWriter class >> longestLossySide [
+	"RFC 6386, section 9.1: 14 bits for each side, which hold the side itself. The lossless format writes one less than the side."
+
+	^ 16383
+]
+
+{ #category : 'constants' }
 WebPWriter class >> longestSide [
 	"RFC 9649, section 3.4: 14 bits for each side of an image."
 
 	^ 16384
+]
+
+{ #category : 'writing' }
+WebPWriter class >> write: aForm quality: aNumber toFileNamed: aFileReferenceOrString [
+	"Write a lossy file. See quality:."
+
+	self new
+		quality: aNumber;
+		form: aForm;
+		writeToFileNamed: aFileReferenceOrString
 ]
 
 { #category : 'writing' }
@@ -70,35 +111,44 @@ WebPWriter class >> write: aForm toFileNamed: aFileReferenceOrString [
 WebPWriter >> addForm: aForm duration: milliseconds [
 	"Add a picture to an animation, and the time that it stays. The form is read at once, so it can be changed afterwards."
 
-	| raster rectangle blended chunk other |
-	(milliseconds between: 0 and: self class longestDuration) ifFalse: [
-		WebPError signal: ('A frame cannot stay {1} milliseconds' format: { milliseconds }) at: 0 ].
+	| raster difference |
+	self checkDuration: milliseconds.
 	(extent isNil or: [ extent = aForm extent ]) ifFalse: [
 		WebPError signal: 'The pictures of an animation must have the same size' at: 0 ].
+	targetSize ifNotNil: [ WebPError signal: 'Only a still picture can have a target size' at: 0 ].
 	raster := self rasterOf: aForm.
 	extent := aForm extent.
 	canvas
-		ifNil: [
-			rectangle := 0 @ 0 extent: extent.
-			blended := false.
-			chunk := self chunkOf: raster ]
+		ifNil: [ self addFrameAt: (0 @ 0 extent: extent) duration: milliseconds raster: raster blended: nil ]
 		ifNotNil: [
-			| difference |
 			difference := WebPFrameDifference from: canvas to: raster.
-			rectangle := difference rectangle.
-			blended := false.
-			chunk := self chunkOf: difference changedPart.
-			difference canBlend ifTrue: [
-				other := self chunkOf: difference blendedPart.
-				other value size < chunk value size ifTrue: [
-					blended := true.
-					chunk := other ] ] ].
-	canvas := raster.
+			self
+				addFrameAt: difference rectangle
+				duration: milliseconds
+				raster: difference changedPart
+				blended: (difference canBlend ifTrue: [ difference blendedPart ]) ].
+	canvas := raster
+]
+
+{ #category : 'private - pictures' }
+WebPWriter >> addFrameAt: aRectangle duration: milliseconds raster: aRaster blended: anotherRaster [
+	"The first raster replaces what is there, and the second one, when there is one, is blended with it. Keep the smallest way to write one of them. The transparent pixels of the second one stand for what did not change. Nobody gave them a colour, so there is none to keep."
+
+	| chunks isBlended |
+	chunks := self smallestChunksOf: aRaster keepsTransparentColors: keepsTransparentColors.
+	isBlended := false.
+	anotherRaster ifNotNil: [
+		| others |
+		others := self smallestChunksOf: anotherRaster keepsTransparentColors: false.
+		(self sizeOf: others) < (self sizeOf: chunks) ifTrue: [
+			isBlended := true.
+			chunks := others ] ].
+	hasAlpha := hasAlpha or: [ (isBlended ifTrue: [ anotherRaster ] ifFalse: [ aRaster ]) hasAlpha ].
 	frames add: (self
-			 frameAt: rectangle
+			 frameAt: aRectangle
 			 duration: milliseconds asInteger
-			 blended: blended
-			 chunk: chunk)
+			 blended: isBlended
+			 chunks: chunks)
 ]
 
 { #category : 'private - chunks' }
@@ -116,26 +166,39 @@ WebPWriter >> backgroundColor: aColor [
 ]
 
 { #category : 'private - pictures' }
-WebPWriter >> chunkOf: aRaster [
-	hasAlpha := hasAlpha or: [ aRaster hasAlpha ].
-	^ 'VP8L' -> (WebPLosslessEncoder on: aRaster) contents
+WebPWriter >> checkDuration: milliseconds [
+
+	(milliseconds between: 0 and: self class longestDuration) ifFalse: [
+		WebPError signal: ('A frame cannot stay {1} milliseconds' format: { milliseconds }) at: 0 ]
+]
+
+{ #category : 'private - pictures' }
+WebPWriter >> checkLossySize [
+
+	(extent x max: extent y) > self class longestLossySide ifTrue: [
+		WebPTooLargeError signal: 'A lossy picture must have from 1 to 16383 pixels on each side' at: 0 ]
 ]
 
 { #category : 'private - chunks' }
 WebPWriter >> chunks [
-	"RFC 9649, section 2.5: a file with one image needs nothing else. Section 2.7: everything more needs the chunk VP8X before it, and the chunks have an order. Each chunk is an association from its name to its bytes."
+	"All the chunks of the file. Each one is an association from its name to its bytes."
+
+	frames ifNotEmpty: [ ^ self chunksAround: { self animationHeader } , frames ].
+	picture ifNotNil: [
+		^ self chunksAround: (picture chunksBesides: (self sizeOfFileWith: (self chunksAround: picture emptyChunks))) ].
+	image ifNil: [ WebPError signal: 'There is no picture to write' at: 0 ].
+	^ self chunksAround: image
+]
+
+{ #category : 'private - chunks' }
+WebPWriter >> chunksAround: aCollection [
+	"RFC 9649, section 2.5: a file with one chunk for its image needs nothing else. Section 2.7: everything more needs the chunk VP8X before it, and the chunks have an order."
 
 	| chunks |
-	(image isNil and: [ frames isEmpty ]) ifTrue: [
-		WebPError signal: 'There is no picture to write' at: 0 ].
-	(frames isEmpty and: [ { iccProfile. exif. xmp } allSatisfy: [ :each | each isNil ] ]) ifTrue: [ ^ { image } ].
+	(aCollection size = 1 and: [ { iccProfile. exif. xmp } allSatisfy: [ :each | each isNil ] ]) ifTrue: [ ^ aCollection ].
 	chunks := OrderedCollection with: self extendedHeader.
 	iccProfile ifNotNil: [ chunks add: 'ICCP' -> iccProfile ].
-	frames
-		ifEmpty: [ chunks add: image ]
-		ifNotEmpty: [
-			chunks add: self animationHeader.
-			chunks addAll: frames ].
+	chunks addAll: aCollection.
 	exif ifNotNil: [ chunks add: 'EXIF' -> exif ].
 	xmp ifNotNil: [ chunks add: 'XMP ' -> xmp ].
 	^ chunks
@@ -174,11 +237,20 @@ WebPWriter >> form: aForm [
 	| raster |
 	raster := self rasterOf: aForm.
 	extent := aForm extent.
-	image := self chunkOf: raster
+	hasAlpha := hasAlpha or: [ raster hasAlpha ].
+	picture := nil.
+	targetSize ifNotNil: [
+		self checkLossySize.
+		picture := self lossyPictureOf: raster keepsTransparentColors: keepsTransparentColors.
+		picture targetSize: targetSize.
+		^ self ].
+	image := quality
+		         ifNil: [ self losslessChunksOf: raster ]
+		         ifNotNil: [ self lossyChunksOf: raster keepsTransparentColors: keepsTransparentColors ]
 ]
 
 { #category : 'private - chunks' }
-WebPWriter >> frameAt: aRectangle duration: milliseconds blended: isBlended chunk: anAssociation [
+WebPWriter >> frameAt: aRectangle duration: milliseconds blended: isBlended chunks: aCollection [
 	"RFC 9649, section 2.7.1.1, figure 9. The place is written as its half. Nothing is cleared after a frame."
 
 	^ 'ANMF' -> (ByteArray streamContents: [ :stream |
@@ -189,7 +261,7 @@ WebPWriter >> frameAt: aRectangle duration: milliseconds blended: isBlended chun
 			   nextPutAll: (self uint: aRectangle height - 1 size: 3);
 			   nextPutAll: (self uint: milliseconds size: 3);
 			   nextPut: (isBlended ifTrue: [ 0 ] ifFalse: [ 2 ]).
-		   self write: anAssociation on: stream ])
+		   aCollection do: [ :each | self write: each on: stream ] ])
 ]
 
 { #category : 'metadata' }
@@ -224,6 +296,36 @@ WebPWriter >> loopCount: anInteger [
 ]
 
 { #category : 'private - pictures' }
+WebPWriter >> losslessChunksOf: aRaster [
+
+	^ { ('VP8L' -> (WebPLosslessEncoder on: aRaster) contents) }
+]
+
+{ #category : 'private - pictures' }
+WebPWriter >> lossyChunksOf: aRaster keepsTransparentColors: aBoolean [
+
+	self checkLossySize.
+	^ (self lossyPictureOf: aRaster keepsTransparentColors: aBoolean) chunksOfQuality: quality
+]
+
+{ #category : 'private - pictures' }
+WebPWriter >> lossyPictureOf: aRaster keepsTransparentColors: aBoolean [
+
+	^ WebPLossyPicture on: ((aBoolean or: [ aRaster hasAlpha not ])
+			   ifTrue: [ aRaster ]
+			   ifFalse: [ aRaster withTransparentPixelsFilled ])
+]
+
+{ #category : 'accessing' }
+WebPWriter >> quality: aNumber [
+	"Write the pictures that come after with a loss. The number goes from 0, for a small file, to 100, for a good picture. It means about what it means for cwebp, where 75 is usual. With nil, which is what a new writer has, nothing is lost."
+
+	(aNumber isNil or: [ aNumber between: 0 and: 100 ]) ifFalse: [
+		WebPError signal: 'A quality goes from 0 to 100' at: 0 ].
+	quality := aNumber
+]
+
+{ #category : 'private - pictures' }
 WebPWriter >> rasterOf: aForm [
 	| raster |
 	((aForm width between: 1 and: self class longestSide) and: [
@@ -232,6 +334,38 @@ WebPWriter >> rasterOf: aForm [
 	raster := WebPRaster fromForm: aForm.
 	keepsTransparentColors ifFalse: [ raster clearTransparentPixels ].
 	^ raster
+]
+
+{ #category : 'private - chunks' }
+WebPWriter >> sizeOf: aCollection [
+	"The bytes that the chunks take."
+
+	^ aCollection sum: [ :each | 8 + (each value size roundUpTo: 2) ]
+]
+
+{ #category : 'private - chunks' }
+WebPWriter >> sizeOfFileWith: aCollection [
+	"RFC 9649, section 2.4: twelve bytes come before the chunks."
+
+	^ 12 + (self sizeOf: aCollection)
+]
+
+{ #category : 'private - pictures' }
+WebPWriter >> smallestChunksOf: aRaster keepsTransparentColors: aBoolean [
+	"A frame can be lossless although a quality was given: a part with few colours is often smaller this way."
+
+	| lossless lossy |
+	lossless := self losslessChunksOf: aRaster.
+	quality ifNil: [ ^ lossless ].
+	lossy := self lossyChunksOf: aRaster keepsTransparentColors: aBoolean.
+	^ (self sizeOf: lossy) < (self sizeOf: lossless) ifTrue: [ lossy ] ifFalse: [ lossless ]
+]
+
+{ #category : 'accessing' }
+WebPWriter >> targetSize: anInteger [
+	"Write the still picture that comes after with a loss, in the best quality whose file has at most so many bytes, with its metadata. There is no need to give a quality. When even the lowest quality needs more bytes, writing the file signals an error that tells how many. With nil, which is what a new writer has, there is no such size, and quality: decides."
+
+	targetSize := anInteger
 ]
 
 { #category : 'private - chunks' }
@@ -260,7 +394,7 @@ WebPWriter >> writeOn: aStream [
 	chunks := self chunks.
 	aStream
 		nextPutAll: 'RIFF' asByteArray;
-		nextPutAll: (self uint: (chunks sum: [ :each | 8 + (each value size roundUpTo: 2) ]) + 4 size: 4);
+		nextPutAll: (self uint: (self sizeOfFileWith: chunks) - 8 size: 4);
 		nextPutAll: 'WEBP' asByteArray.
 	chunks do: [ :each | self write: each on: aStream ]
 ]
